@@ -70,3 +70,11 @@ Bluetooth resources distinguish volume adjustment, absolute volume and volume sy
 4. Start with low volume. Test single taps, long holds, both dedicated buttons, play/pause and power. Repeat with the screen off and with a Bluetooth source. Record the firmware version and exact gestures when reporting results.
 
 If the player fails to start, follow the [recovery guide](RECOVERY.md). A successful build or an intact checksum cannot guarantee a successful boot.
+
+## Wired volume
+
+Stock V1.2 configures a headset warning at 34, a lock value of 50 and a default of 20. The configured lock value does not reveal whether the user has enabled the lock. [TempoTec's published guide](https://www.tempotec.net/blogs/reviews/a-great-mini-dap-the-most-detailed-tempotec-v1-dap-review-yet) describes opening About, tapping five times and turning off Volume lock in Developer mode. Lower the volume before changing gain or limits.
+
+The default build preserves the warning. To opt out of the volume prompt, run `V1_NO_VOLUME_PROMPT=1 ./build.sh /path/to/stock/v1.upt`. This changes only `vol_warn_enable` in config.json. The verifier compares the packaged config with stock. Hardware behavior, including which prompts the flag controls, remains unconfirmed. This option leaves the gain curves, default volume and volume lock unchanged.
+
+[volume_model.py](volume_model.py) is an offline experiment for Python 3.10+. Pass the unpacked `usr/resource/ot_devices.json` as its argument. It checks 200 distinct hardware/software control pairs plus mute per gain profile. It preserves the original peak. This does not demonstrate 200 audible levels. The V1.2 player uses fixed-size gain records, so expanding the arrays in place is unsuitable. No build installs this model.

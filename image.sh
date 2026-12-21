@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$OUT"
 unsquashfs -processors 1 -no-progress -d root "$W/stock.sq"
 cd root
+if [[ ${V1_NO_VOLUME_PROMPT:-0} == 1 ]]; then
+    sed -i 's/"vol_warn_enable":1/"vol_warn_enable":0/' usr/resource/config.json
+fi
 sed -i 's/gpio="PC28" key_code=165 tag="KEY_PREVIOUSSONG"/gpio="PC28" key_code=183 tag="KEY_F13"/' module_driver/keyboard_gpio_add.sh
 boot=usr/resource/litegui/boot_animation/en
 for name in 0.png config.ini; do

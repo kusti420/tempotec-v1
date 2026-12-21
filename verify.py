@@ -1,4 +1,6 @@
 import hashlib
+import json
+import os
 import subprocess as sp
 import sys
 from pathlib import Path
@@ -61,7 +63,19 @@ for name, src in assets.items():
 assert not set(stock) - set(new)
 changed = {k for k in stock if stock[k] != new[k]}
 print(len(stock), "stock entries, changed:", len(changed), sorted(changed)[:10])
-assert changed == {gpio, splash, f"{boot}/0.png"}
+expected = {gpio, splash, f"{boot}/0.png"}
+config = "usr/resource/config.json"
+if os.getenv("V1_NO_VOLUME_PROMPT") == "1":
+    expected.add(config)
+    original = sp.check_output(["7z", "x", "-so", out.parent / "stock.sq", config])
+    current = sp.check_output(["7z", "x", "-so", out / "controls.sq", config])
+    settings = json.loads(original)
+    (volume,) = [item for item in settings if item["type"] == "volume"]
+    assert volume["vol_warn_enable"] == 1
+    volume["vol_warn_enable"] = 0
+    assert json.loads(current) == settings
+    assert current == original.replace(b'"vol_warn_enable":1', b'"vol_warn_enable":0')
+assert changed == expected
 assert all(stock[k][:3] == new[k][:3] for k in stock)
 for n in [adc, gpio, "usr/bin/v1-keys", "etc/init.d/S91v1keys"]:
     data = sp.check_output(["7z", "x", "-so", out / "controls.sq", n])
