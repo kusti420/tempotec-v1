@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+W=${1:?build directory}
+clang --target=mipsel-linux-gnu -march=mips32r2 -mabi=32 -mhard-float -fPIC -O2 -Wall -Werror --sysroot="$W/cross/usr/mipsel-linux-gnu" -c dev/display.c -o "$W/display.o"
+ld.lld -z noexecstack -m elf32ltsmip -dynamic-linker /lib/ld.so.1 "$W/crt1.o" "$W/crti.o" "$W/display.o" "$W/base/lib/libc.so.6" "$W/base/lib/ld.so.1" "$W/nonshared.a" "$W/crtn.o" -o "$W/display.mips"
+mkdir -p work/v1-stage
+install -m755 "$W/display.mips" work/v1-stage/display
+sha256sum work/v1-stage/display
