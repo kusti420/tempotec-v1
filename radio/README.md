@@ -1,6 +1,6 @@
 # Abyss SD Radio engine
 
-This is an experimental Rust decoder and station controller for the MIPS Linux userspace on the TempoTec Variations V1. It runs under QEMU with the V1.2 system libraries. The firmware installer does not include it. There is no attached audio sink, touchscreen renderer, Bluetooth service or physical key reader yet.
+This is an experimental Rust decoder and station controller for the MIPS Linux userspace on the TempoTec Variations V1. It runs on V1 hardware and under QEMU with the V1.2 system libraries. The firmware installer does not include it. There is no attached audio sink, touchscreen renderer, Bluetooth service or physical key reader yet.
 
 ## Build and test
 
@@ -50,3 +50,9 @@ Read-only checks on one modified V1.2 player with test mode enabled showed the f
 * The touchscreen appeared as `hyn_ts` and the modified key mapper exposed `V1 media controls`. Match input names because event numbers may change.
 * Two playback nodes were present at `/dev/snd/pcmC0D0p` and `/dev/snd/pcmC0D1p`. The kernel did not expose `/proc/asound/pcm`. The output routing remains unverified.
 * The kernel reported about 56 MiB of RAM, with about 19 MiB available in one idle sample. Measure peak usage alongside HiBy before enabling playback.
+
+### Muted hardware test
+
+A temporary build ran from RAM alongside HiBy. The station test checked 25 selections across four playlists, including forward and reverse wraparound and simulated ends of tracks. The first decoded packet of each of the 16 files was 44.1 kHz stereo with zero skipped packets. A second session produced 312,420 bytes for five muted audio packet requests and one in-memory frame. The test binary was removed and HiBy retained its process ID.
+
+These checks used scripted input. They did not exercise the physical buttons, display panel, audio outputs, Bluetooth, sustained playback or touch latency.
