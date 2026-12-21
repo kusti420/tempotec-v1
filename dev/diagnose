@@ -17,10 +17,25 @@ fi
 mkdir -p work
 log=$(mktemp -d work/diagnostics.XXXXXXXX)
 echo "Collecting into $log"
-for command in id 'uname -a' ps df 'cat /proc/meminfo' 'cat /proc/mounts' 'cat /proc/asound/cards' 'cat /proc/bus/input/devices'; do
+for command in id 'uname -a' ps df 'cat /proc/meminfo' 'cat /proc/mounts' 'ls -l /dev/snd' 'cat /proc/bus/input/devices'; do
     read -ra args <<< "$command"
     file="$log/${command//\//_}"
     timeout 10 adb -s "$serial" shell "${args[@]}" > "$file"
-    test -s "$file"
+    # This adbd can return success for a remote shell error.
+    case "$command" in
+        id) pattern='^uid=' ;;
+        'uname -a') pattern='^Linux ' ;;
+        ps) pattern='^[[:space:]]*PID ' ;;
+        df) pattern='^Filesystem ' ;;
+        'cat /proc/meminfo') pattern='^MemTotal:' ;;
+        'cat /proc/mounts') pattern=' / squashfs ' ;;
+        'ls -l /dev/snd') pattern='pcmC[0-9]+D[0-9]+p' ;;
+        'cat /proc/bus/input/devices') pattern='^I: Bus=' ;;
+        *) exit 2 ;;
+    esac
+    grep -Eq "$pattern" "$file" || {
+        echo "Invalid report for $command in $log" >&2
+        exit 1
+    }
 done
 echo "Captured all eight reports"

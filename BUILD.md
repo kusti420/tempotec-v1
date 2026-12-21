@@ -105,7 +105,7 @@ rustc --edition 2021 radio/test_idle.rs -o "$W/test_idle"
 
 ## Developer build
 
-Use a trusted USB host only. The stock test session gave a root shell. Host authorization on a fresh machine is unverified. Keep a stock recovery image available in a card reader. This profile is for testing and has no hardware sign-off yet.
+Use a trusted USB host only. The stock test session gave a root shell. Host authorization on a fresh machine is unverified. Keep a stock recovery image available in a card reader. After installation on one V1, USB ADB returned a root shell with HiBy running and the exFAT card mounted. Cold boot persistence and menu visibility still need testing.
 
 ```sh
 V1_DEVELOPMENT=1 ./build.sh /path/to/stock/v1.upt

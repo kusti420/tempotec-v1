@@ -44,7 +44,7 @@ The 29 frames come from the Ichthys OS recovery artwork, shared with the owner's
 
 ## USB test mode
 
-[Developer build](BUILD.md#developer-build) requests USB debugging on boot and keeps Developer Options visible. Hardware verification is pending.
+[Developer build](BUILD.md#developer-build) requests USB debugging on boot and keeps Developer Options visible. After installation on one V1, USB ADB returned a root shell with HiBy running and the exFAT card mounted. Cold boot persistence and menu visibility still need testing.
 
 V1.2 includes a [test mode switch on the About screen](BUILD.md#usb-and-bluetooth-investigation). It can start ADB and may copy the media database to the card. Use only a trusted computer.
 
