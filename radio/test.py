@@ -53,6 +53,65 @@ with TemporaryDirectory(dir=work) as directory:
         proc.stdin.write(b"q")
         proc.stdin.flush()
         assert proc.wait(timeout=5)==0
+    # Constant alternating extrema exercise both signs and the largest gain
+    # product. Long enough to sweep every horizontal touch coordinate.
+    import wave
+    with wave.open(str(root/tracks[0]),"wb") as w:
+        w.setparams((2,2,44100,0,"NONE",""))
+        w.writeframes(struct.pack("<hh",-32768,32767)*44100*30)
+    with sp.Popen(cmd+["session",str(root)],stdin=sp.PIPE,stdout=sp.PIPE) as proc:
+        def send(s):
+            proc.stdin.write((s+"\n").encode())
+            proc.stdin.flush()
+        def frame():
+            send("frame")
+            raw=proc.stdout.read(240*320*3)
+            assert len(raw)==240*320*3
+            return raw
+        def block():
+            send("audio")
+            station,song,rate,ch,size=struct.unpack("<5I",proc.stdout.read(20))
+            data=proc.stdout.read(size)
+            assert len(data)==size
+            return station,song,data
+        idle=frame()
+        assert block()==(0,0,b"")
+        send("120,170")
+        levels=set()
+        for x in range(240):
+            send(f"{x},300")
+            level=(x*200+119)//239
+            levels.add(level)
+            station,song,data=block()
+            assert (station,song)==(0,0)
+            assert struct.unpack_from("<hh",data)==(
+                -(32768*level*level//40000),32767*level*level//40000)
+        assert levels==set(range(201))
+        send("+")
+        assert struct.unpack_from("<hh",block()[2])==(-32768,32767)
+        send("0,280")
+        send("-")
+        assert not any(block()[2])
+        send("play")
+        assert frame()==idle
+        send("list")
+        stations=frame()
+        assert stations!=idle
+        send("8,110")
+        other=frame()
+        assert other!=idle and other!=stations
+        send("hold-")
+        assert frame()==idle
+        send("hold+")
+        assert frame()==other
+        send("play")
+        for action,want in [("next",0),("prev",1),("hold+",0),("hold-",1),
+                            ("200,180",0),("0,180",1)]:
+            send(action)
+            assert block()[0]==want
+        send("quit")
+        assert proc.wait(timeout=5)==0
+    print("MIPS screen, mute, pause, station controls and all slider coordinates passed")
     for invalid in ("Hardstyle/../b.flac","/file.wav","Hardcore/c.mp3",""):
         (root/"Hardstyle.m3u").write_text(invalid)
         if not invalid:

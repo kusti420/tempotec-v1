@@ -54,7 +54,7 @@ V1.2 includes an ADB switch outside the USB mode list. The English resources con
 
 **Privacy and storage.** The enable path can copy the internal media database to the card root as `usrlocal_media.db`, potentially overwriting an existing copy. Keep that file private. Use only a trusted PC. Host authorization and playback during ADB have not been verified. Eject storage before changing mode. Never mount the same card for writing on both sides.
 
-1. With USB disconnected, open Settings → About. Tap the **About** title at the top ten times.
+1. With USB disconnected, open Settings → About. Scroll to the top. Tap ten times just to the right of the back arrow, below the status bar and above the logo. Aim about one-third of the way across and one-seventh down the screen (x=80, y=45 on the 240 × 320 display). The leftmost 60 pixels of that row can trigger Back.
 2. Look for `Test mode turn on`. Connect the cable and check for USB ID `18d1:d002`. The message alone does not confirm ADB started.
 3. Repeat the gesture to request `Test mode turn off` and return to storage. Verify the USB device on reconnect.
 

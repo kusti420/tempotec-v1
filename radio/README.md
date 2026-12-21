@@ -30,3 +30,13 @@ Run `qemu-mipsel -L "$W/base" "$W/rust/mipsel-unknown-linux-gnu/release/abyss-ra
 * `serve DIRECTORY` responds to single-byte requests on stdin. A period requests the next packet. Greater-than and less-than tune forward and backward and return a packet. The letter q exits. Pausing requests pauses decoding. Each response is five little-endian u32 values (zero-based station and song, sample rate, channel count, payload byte length), then the interleaved PCM bytes. EOF advances within a station. A file that cannot decode any audio returns an error.
 
 Keep hardware integration separate until audio routing, rate changes, volume limits and ownership of the audio device have been verified on the V1. Emulation does not establish real-time performance or hardware compatibility.
+
+## Native display and volume tests
+
+The experimental `screen DIRECTORY [EVENT...]` command emits a 240 × 320 PPM snapshot. The `session DIRECTORY` command runs the screen and decoder together, initially paused at zero volume. Send one command per line on stdin.
+
+* `frame` returns 240 × 320 RGB888 pixels without a header.
+* `audio` pulls one packet using the same framing as `serve`. A paused player returns five zero fields without advancing. Digital gain is (level / 200) squared, with unity at 200. This changes neither the DAC gain nor the stock firmware's limits.
+* `play` toggles playback. `next`, `prev`, `hold+` and `hold-` select stations. `+` and `-` adjust volume. `list` opens or closes the station list. A pair of pixel coordinates such as `120,300` delivers a touch. `quit` exits.
+
+The UI currently draws to memory. This test interface has no automatic startup, hardware input listener, panel output or speaker output. The bitmap font currently replaces non-ASCII characters with question marks.

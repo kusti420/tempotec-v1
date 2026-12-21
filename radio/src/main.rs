@@ -1,4 +1,5 @@
 //! Offline V1 radio engine. Decode to a test sink until the hardware path is verified.
+mod ui;
 use std::{
     env,
     fs::{self, File},
@@ -181,23 +182,23 @@ fn decode(path: &Path, sink: &mut dyn Write, first_only: bool) -> Result<u64> {
     }
     Ok(stream.frames)
 }
-// Pull one PCM block per request. The consumer controls pacing and can pause
-// by stopping requests. No hardware volume or audio route is changed here.
-fn serve(mut radio: Radio) -> Result<()> {
-    use std::io::Read;
-    let mut streams: Vec<Option<Stream>> = radio.channels.iter().map(|_| None).collect();
-    let mut out = io::stdout().lock();
-    for input in io::stdin().lock().bytes() {
-        match input? {
-            b'>' => radio.event(Event::Next),
-            b'<' => radio.event(Event::Previous),
-            b'.' => {}
-            b'q' => break,
-            _ => return Err("unknown input".into()),
+struct Engine {
+    view: ui::View,
+    streams: Vec<Option<Stream>>,
+}
+impl Engine {
+    fn new(radio: Radio) -> Self {
+        let streams = radio.channels.iter().map(|_| None).collect();
+        Self {
+            view: ui::View::new(radio),
+            streams,
         }
+    }
+    fn packet(&mut self, out: &mut impl Write, level: u16) -> Result<()> {
+        let radio = &mut self.view.radio;
         loop {
             let s = radio.current();
-            let slot = &mut streams[radio.tuned];
+            let slot = &mut self.streams[radio.tuned];
             if slot.is_none() {
                 *slot = Some(Stream::open(&s.songs[s.cursor])?)
             }
@@ -212,13 +213,57 @@ fn serve(mut radio: Radio) -> Result<()> {
                 ] {
                     out.write_all(&value.to_le_bytes())?
                 }
+                if level != 200 {
+                    attenuate(&mut stream.bytes, level)
+                }
                 out.write_all(&stream.bytes)?;
-                out.flush()?;
-                break;
+                return Ok(());
             }
             *slot = None;
             radio.event(Event::End);
         }
+    }
+}
+fn attenuate(bytes: &mut [u8], level: u16) {
+    let square = i32::from(level).pow(2);
+    for pair in bytes.chunks_exact_mut(2) {
+        let s = i16::from_le_bytes([pair[0], pair[1]]);
+        pair.copy_from_slice(&((i32::from(s) * square / 40000) as i16).to_le_bytes())
+    }
+}
+// The consumer paces decoding. Stopping requests pauses the source.
+fn serve(radio: Radio) -> Result<()> {
+    use std::io::Read;
+    let mut engine = Engine::new(radio);
+    let mut out = io::stdout().lock();
+    for input in io::stdin().lock().bytes() {
+        match input? {
+            b'>' => engine.view.input("next")?,
+            b'<' => engine.view.input("prev")?,
+            b'.' => {}
+            b'q' => break,
+            _ => return Err("unknown input".into()),
+        }
+        engine.packet(&mut out, 200)?;
+        out.flush()?;
+    }
+    Ok(())
+}
+fn session(radio: Radio) -> Result<()> {
+    use std::io::BufRead;
+    let mut engine = Engine::new(radio);
+    let mut out = io::stdout().lock();
+    for line in io::stdin().lock().lines() {
+        let line = line?;
+        match line.as_str() {
+            "quit" => break,
+            "frame" => out.write_all(&engine.view.render())?,
+            "audio" if engine.view.paused => out.write_all(&[0; 20])?,
+            "audio" => engine.packet(&mut out, engine.view.volume)?,
+            "end" => return Err("only decoder EOF advances the cursor".into()),
+            _ => engine.view.input(&line)?,
+        }
+        out.flush()?
     }
     Ok(())
 }
@@ -228,6 +273,12 @@ fn main() -> Result<()> {
         .next()
         .ok_or("expected probe, pcm, serve or stations")?;
     let path = PathBuf::from(args.next().ok_or("missing path")?);
+    if cmd == "session" {
+        return session(Radio::load(&path)?);
+    }
+    if cmd == "screen" {
+        return ui::snapshot(Radio::load(&path)?, args);
+    }
     if cmd == "serve" {
         return serve(Radio::load(&path)?);
     }
