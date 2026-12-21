@@ -40,3 +40,13 @@ The experimental `screen DIRECTORY [EVENT...]` command emits a 240 × 320 PPM sn
 * `play` toggles playback. `next`, `prev`, `hold+` and `hold-` select stations. `+` and `-` adjust volume. `list` opens or closes the station list. A pair of pixel coordinates such as `120,300` delivers a touch. `quit` exits.
 
 The UI currently draws to memory. This test interface has no automatic startup, hardware input listener, panel output or speaker output. The bitmap font currently replaces non-ASCII characters with question marks.
+
+## V1 hardware observations
+
+Read-only checks on one modified V1.2 player with test mode enabled showed the following. Discover these at runtime before taking control of any device.
+
+* The 512 GB exFAT card mounted at `/usr/data/mnt/sd_0`. The player could list four station directories and four M3U playlists under `Music/GABB.EE`.
+* The 16-bit framebuffer reported a 240 × 640 virtual surface with a 480-byte stride. Check the visible offset and channel layout before drawing.
+* The touchscreen appeared as `hyn_ts` and the modified key mapper exposed `V1 media controls`. Match input names because event numbers may change.
+* Two playback nodes were present at `/dev/snd/pcmC0D0p` and `/dev/snd/pcmC0D1p`. The kernel did not expose `/proc/asound/pcm`. The output routing remains unverified.
+* The kernel reported about 56 MiB of RAM, with about 19 MiB available in one idle sample. Measure peak usage alongside HiBy before enabling playback.
