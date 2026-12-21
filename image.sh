@@ -3,6 +3,10 @@ set -euo pipefail
 cd "$OUT"
 unsquashfs -processors 1 -no-progress -d root "$W/stock.sq"
 cd root
+if [[ ${V1_DEVELOPMENT:-0} == 1 ]]; then
+    install -m755 "$SRC/dev/S89v1dev" etc/init.d/S89v1dev
+    python3 "$SRC/dev/patch.py"
+fi
 if [[ ${V1_ABYSS_HOME:-0} == 1 ]]; then
     install -m755 "$W/rust/mipsel-unknown-linux-gnu/release/abyss-radio" usr/bin/abyss-radio
     install -m755 "$SRC/radio/start" usr/bin/abyss-start

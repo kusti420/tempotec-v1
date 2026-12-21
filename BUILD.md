@@ -81,6 +81,8 @@ The default build preserves the warning. To opt out of the volume prompt, run `V
 
 ## Abyss Home development image
 
+**Hold off on installing this version.** A V1 froze after the fish reappeared during a hardware test. The developer build uses HiBy directly.
+
 This opt-in variant starts Abyss first at S92. The normal build remains unchanged. Install Rust 1.91.1 with the rust-src component in addition to the tools above. Run the following in the checkout.
 
 ```bash
@@ -100,3 +102,17 @@ python3 radio/test.py
 rustc --edition 2021 radio/test_idle.rs -o "$W/test_idle"
 "$W/test_idle"
 ```
+
+## Developer build
+
+Use a trusted USB host only. The stock test session gave a root shell. Host authorization on a fresh machine is unverified. Keep a stock recovery image available in a card reader. This profile is for testing and has no hardware sign-off yet.
+
+```sh
+V1_DEVELOPMENT=1 ./build.sh /path/to/stock/v1.upt
+```
+
+The normal profile remains unchanged. This option requires the HiBy launcher. S89v1dev asks the vendor S440adb service to start before HiBy. It leaves an existing configfs USB owner alone and honors /usr/data/disableadb. The two storage scripts exit while the adb_demo gadget exists. HiBy has direct USB operations too. Check cable reconnect, playback, USB DAC, charging and the popup on hardware. Storage access can require a card reader. Booting this profile skips the About gesture and its database export. The About toggle maintains separate session state and may be out of sync.
+
+The V1.2 settings dispatcher reads developer mode from slot 123. A hash-checked change to its return value keeps the developer menu enabled without writing user settings. The menu resources list gain adjustment, volume lock and Play for screenshots. Their values remain user choices. Factory, aging, reset and RF tests remain untouched. Disabled configuration flags for most played, dark theme, lyric color, card artwork caching and card database storage do not establish hardware support.
+
+Run `python3 dev/check.py /path/to/extracted/stock/root` for offline checks. After a cold boot without About taps, use `dev/diagnose SERIAL` with the player's USB serial. It checks the USB descriptors before collecting eight read-only reports in a private work directory. Check for HiBy and adbd in ps and the card in the mount report. Repeat after reconnect. The tool does not install firmware. Use the vendor SD updater for installation and return to stock to remove the development profile.

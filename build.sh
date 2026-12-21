@@ -4,6 +4,10 @@ if [[ $# != 1 || ! -f $1 ]]; then
     echo "Usage: ./build.sh /path/to/stock/v1.upt" >&2
     exit 2
 fi
+if [[ ${V1_DEVELOPMENT:-0} == 1 && ${V1_ABYSS_HOME:-0} == 1 ]]; then
+    echo "Development requires the HiBy launcher" >&2
+    exit 2
+fi
 export STOCK
 STOCK=$(realpath "$1")
 cd "$(dirname "$0")"

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+serial=${1:?Supply the V1 ADB serial}
+matches=0
+for usb in /sys/bus/usb/devices/*; do
+    [[ -r $usb/serial && $(<"$usb/serial") == "$serial" ]] || continue
+    [[ $(<"$usb/idVendor") == 18d1 && $(<"$usb/idProduct") == d002 &&
+       $(<"$usb/manufacturer") == ingenic && $(<"$usb/product") == composite-adb ]] || exit 1
+    ((++matches))
+done
+if ((matches != 1)); then
+    echo "Expected one V1 in USB ADB mode. No commands sent." >&2
+    exit 1
+fi
+mkdir -p work
+log=$(mktemp -d work/diagnostics.XXXXXXXX)
+echo "Collecting into $log"
+for command in id 'uname -a' ps df 'cat /proc/meminfo' 'cat /proc/mounts' 'cat /proc/asound/cards' 'cat /proc/bus/input/devices'; do
+    read -ra args <<< "$command"
+    file="$log/${command//\//_}"
+    timeout 10 adb -s "$serial" shell "${args[@]}" > "$file"
+    test -s "$file"
+done
+echo "Captured all eight reports"

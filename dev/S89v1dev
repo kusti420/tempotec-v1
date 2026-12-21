@@ -1,0 +1,6 @@
+#!/bin/sh
+# rcS launches this before HiBy. Leave an existing USB owner alone.
+[ "$1" = start ] || exit 0
+[ ! -f /usr/data/disableadb ] || exit 0
+[ ! -d /sys/kernel/config/usb_gadget ] || exit 0
+exec /etc/init.d/adb/S440adb start
