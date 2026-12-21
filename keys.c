@@ -60,6 +60,14 @@ static int is_adc(unsigned char *bits) {
   return bit(bits, 114) && bit(bits, 115) && bit(bits, 164) &&
          bit(bits, KEY_NEXTSONG) && !bit(bits, 116);
 }
+// PC28 shares a keyboard with power. Observe it without grabbing PC31.
+static int is_gpio(unsigned char *bits) {
+  return bit(bits, KEY_F13) && bit(bits, KEY_POWER);
+}
+static void gpio_event(int code, int value) {
+  if (code == KEY_F13 && (value == 1 || value == 0))
+    sendkey(KEY_PREVIOUSSONG, value);
+}
 #ifdef TEST
 #include <assert.h>
 static int events[32], count;
@@ -74,6 +82,22 @@ int main(void) {
   assert(is_adc(adc));
   adc[KEY_POWER / 8] |= 1 << (KEY_POWER % 8);
   assert(!is_adc(adc));
+  assert(!is_gpio(adc));
+  unsigned char gpio[KEY_CNT / 8] = {0};
+  gpio[KEY_POWER / 8] |= 1 << (KEY_POWER % 8);
+  assert(!is_gpio(gpio));
+  gpio[KEY_F13 / 8] |= 1 << (KEY_F13 % 8);
+  assert(is_gpio(gpio) && !is_adc(gpio));
+  key(163, 1, 0);
+  key(163, 0, 10);
+  gpio_event(KEY_POWER, 1);
+  gpio_event(183, 1);
+  gpio_event(183, 2);
+  gpio_event(183, 0);
+  gpio_event(KEY_POWER, 0);
+  assert(count == 4 && events[0] == 163 && events[1] == -163 &&
+         events[2] == 165 && events[3] == -165);
+  puts("Top Next, bottom Previous, no duplicate power or repeat OK");
   for (int c = 114; c <= 115; c++)
     for (unsigned ms = 1; ms < 3000; ms++) {
       count = 0;
@@ -123,7 +147,7 @@ static unsigned now(void) {
     fail("clock");
   return (unsigned)t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
-static int find_adc(void) {
+static int find_input(int (*matches)(unsigned char *)) {
   for (int i = 0; i < 32; i++) {
     char path[64];
     snprintf(path, sizeof path, "/dev/input/event%d", i);
@@ -131,14 +155,15 @@ static int find_adc(void) {
     if (fd < 0)
       continue;
     unsigned char bits[KEY_CNT / 8] = {0};
-    if (ioctl(fd, EVIOCGBIT(EV_KEY, sizeof bits), bits) > 0 && is_adc(bits))
+    if (ioctl(fd, EVIOCGBIT(EV_KEY, sizeof bits), bits) > 0 && matches(bits))
       return fd;
     close(fd);
   }
   return -1;
 }
 int main(void) {
-  int fd = find_adc(), clockid = CLOCK_MONOTONIC;
+  int gpio = find_input(is_gpio);
+  int fd = find_input(is_adc), clockid = CLOCK_MONOTONIC;
   if (fd < 0 || ioctl(fd, EVIOCSCLOCKID, &clockid) < 0)
     fail("V1 ADC");
   out = open("/dev/uinput", O_WRONLY);
@@ -163,16 +188,25 @@ int main(void) {
     fail("fork");
   if (child > 0)
     return 0;
-  struct pollfd p = {fd, POLLIN, 0};
+  struct pollfd p[] = {{fd, POLLIN, 0}, {gpio, POLLIN, 0}};
   for (int wait = -1;;) {
-    if (poll(&p, 1, wait) < 0) {
+    if (poll(p, 2, wait) < 0) {
       if (errno == EINTR)
         continue;
       fail("poll");
     }
-    if (p.revents & ~POLLIN)
+    if (p[0].revents & ~POLLIN)
       fail("ADC disconnected");
     struct input_event e;
+    if (p[1].revents & ~POLLIN) {
+      close(p[1].fd);
+      p[1].fd = -1;
+    } else if (p[1].revents & POLLIN) {
+      while (read(gpio, &e, sizeof e) == sizeof e) {
+        if (e.type == EV_KEY)
+          gpio_event(e.code, e.value);
+      }
+    }
     while (read(fd, &e, sizeof e) == sizeof e) {
       if (e.type == EV_SYN && e.code == SYN_DROPPED)
         return 1;

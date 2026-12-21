@@ -61,9 +61,7 @@ for name, src in assets.items():
 assert not set(stock) - set(new)
 changed = {k for k in stock if stock[k] != new[k]}
 print(len(stock), "stock entries, changed:", len(changed), sorted(changed)[:10])
-# Reverse both assignments relative to the field-tested build.
-# Physical orientation still requires testing on the player.
-assert changed == {splash, f"{boot}/0.png"}
+assert changed == {gpio, splash, f"{boot}/0.png"}
 assert all(stock[k][:3] == new[k][:3] for k in stock)
 for n in [adc, gpio, "usr/bin/v1-keys", "etc/init.d/S91v1keys"]:
     data = sp.check_output(["7z", "x", "-so", out / "controls.sq", n])
@@ -73,7 +71,12 @@ for n in [adc, gpio, "usr/bin/v1-keys", "etc/init.d/S91v1keys"]:
     elif n == adc:
         assert b"key2_code=163 key2_value=2200" in data
     elif n == gpio:
-        assert b'gpio="PC28" key_code=165 tag="KEY_PREVIOUSSONG"' in data
+        original = sp.check_output(["7z", "x", "-so", out.parent / "stock.sq", gpio])
+        assert data == original.replace(
+            b'gpio="PC28" key_code=165 tag="KEY_PREVIOUSSONG"',
+            b'gpio="PC28" key_code=183 tag="KEY_F13"',
+        )
+        assert b'gpio="PC31" key_code=116' in data
     else:
         sp.run(["sh", "-n"], input=data, check=True)
 print("Verified filesystem and button assignments")

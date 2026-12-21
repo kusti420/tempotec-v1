@@ -28,9 +28,10 @@ V1.2 includes a [test mode switch on the About screen](BUILD.md#usb-and-bluetoot
 | Tap volume + or − | One volume step on release | Host and MIPS tests |
 | Hold volume + for 600 ms | Next track once | Worked on the first device build |
 | Hold volume − for 600 ms | Previous track once | Worked on the first device build |
-| Dedicated top / bottom buttons | Next / previous | Physical orientation unconfirmed on this revision |
+| Dedicated top | Next | Confirmed on the previous build, unchanged |
+| Dedicated bottom | Previous | New routing tested on host and emulated MIPS only |
 
-The first build swapped the stock driver assignments. On the test unit the upper button still went back and the lower button went forward. This source restores the stock driver files and adjusts input detection to match. The new mapping needs a physical test. Bluetooth volume and USB behavior remain stock.
+On the previous build both dedicated buttons advanced the track. The new build routes the lower button through the virtual input device used by the volume shortcuts. The physical mapping still needs confirmation. Bluetooth volume and USB behavior remain stock.
 
 **USB recovery erases internal data.** Back up the card, keep the stock update, and download the recovery kit before experimenting. There are no firmware images, third-party executables or automatic flashing commands in this repository.
 

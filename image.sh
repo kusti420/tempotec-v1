@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$OUT"
 unsquashfs -processors 1 -no-progress -d root "$W/stock.sq"
 cd root
+sed -i 's/gpio="PC28" key_code=165 tag="KEY_PREVIOUSSONG"/gpio="PC28" key_code=183 tag="KEY_F13"/' module_driver/keyboard_gpio_add.sh
 boot=usr/resource/litegui/boot_animation/en
 for name in 0.png config.ini; do
     cat "$SRC/player-fish/$name" > "$boot/$name"
