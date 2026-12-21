@@ -4,6 +4,8 @@ cd "$OUT"
 unsquashfs -processors 1 -no-progress -d root "$W/stock.sq"
 cd root
 if [[ ${V1_DEVELOPMENT:-0} == 1 ]]; then
+    python3 -c "import secrets; print(secrets.token_hex(16))" > "$OUT/build-id"
+    install -m644 "$OUT/build-id" etc/v1-build-id
     install -m755 "$SRC/dev/S89v1dev" etc/init.d/S89v1dev
     python3 "$SRC/dev/patch.py"
 fi

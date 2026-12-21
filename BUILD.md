@@ -131,4 +131,14 @@ Build the temporary helper with `bash dev/build-display work/build.XXXXXXXX` usi
 
 This route is specific to the tested English layout, device, menu positions and settings. It checks the visible page below the status bar before each gesture. A different layout or list position can stop it. Review the saved screen if it stops. Never guess a tap near Restore factory settings. The screen fingerprint detects layout changes and does not authenticate firmware.
 
-The helper has no OK action. For a future supervised installation, verify the approved new image and checksum on the SD card, preserve the current diagnostics and recovery image, check battery and stable power, then use a separately authorized confirmation action only at the verified SD prompt. Let HiBy perform its own shutdown and recovery sequence. Do not retry a confirmation after a dropped connection. After USB returns, check the device identity, new build, player, SD mount and controls. ADB reconnecting alone cannot establish update success.
+The default helper has no OK action. For a supervised installation, verify the approved new image and checksum on the SD card, preserve the current diagnostics and recovery image, check battery and stable power, then use a separately authorized confirmation action only at the verified SD prompt. Let HiBy perform its own shutdown and recovery sequence. Do not retry a confirmation after a dropped connection. After USB returns, check the device identity, new build, player, SD mount and controls. ADB reconnecting alone cannot establish update success.
+
+### Verify a development update over USB
+
+Each development build generates a random 128-bit identifier in `output/build-id` and embeds it in the read-only filesystem at `/etc/v1-build-id`. Keep the local ID with its verified package. The ID distinguishes boots of different builds. Use the package SHA-256 for file integrity.
+
+Use `--stop-at-prompt` with the navigation command to inspect the SD update dialog. The optional `bash dev/build-display work/build.XXXXXXXX confirm` builds a separate helper containing only the reviewed OK gesture. Keep it outside the firmware. Restrict its use to one approved update on the intended player, checking the helper, package and checksum hashes on the player immediately before use.
+
+Before confirming, start `python3 dev/watch-update.py SERIAL work/build.XXXXXXXX/output/build-id`. It watches for USB disconnect and reconnect, checks device identity via diagnostics, compares the live ID, and checks HiBy, the key service, ADB and a writable exFAT first card. It sends no update commands. A timeout requires inspection. Never repeat OK automatically.
+
+On one V1.2 development player the complete SD update ran over USB. The new ID matched, the home screen appeared without the USB dialog, and a second navigation test cancelled and returned home. This test used the HiBy launcher. It did not exercise Abyss or audio playback.

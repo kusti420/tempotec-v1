@@ -47,6 +47,8 @@ assert Path("player-fish/config.ini").read_text().splitlines() == ["0.png"] * 6
 assert new[f"{boot}/config.ini"] == stock[f"{boot}/config.ini"]
 development = os.getenv("V1_DEVELOPMENT") == "1"
 if development:
+    assets["etc/v1-build-id"] = out / "build-id"
+    assert len(bytes.fromhex((out / "build-id").read_text())) == 16
     from dev.patch import BACKGROUND, WRAPPER, PLAYER, USB, transform
     assets[BACKGROUND] = out / "root" / BACKGROUND
     assert new[BACKGROUND][:3] == new["usr/bin/v1-spin"][:3]

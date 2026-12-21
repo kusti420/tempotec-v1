@@ -14,7 +14,7 @@ path = ['home','settings','system','scroll','second','third','fourth','firmware'
 helper = '/tmp/v1-display'
 
 
-def navigate(serial, folder):
+def navigate(serial, folder, stop_at_prompt=False):
     def observe(allowed):
         deadline = time.monotonic()+5
         while True:
@@ -39,6 +39,9 @@ def navigate(serial, folder):
         if state == 'system':
             successors = path[3:8]  # HiBy remembers list position.
         state = observe({screens[k]:k for k in successors})
+    if stop_at_prompt:
+        print("Stopped at confirmation.")
+        return
     for action, next_screen in [('cancel','back'),('back','leave'),('leave','exit'),('exit','settings')]:
         perform(action)
         observe({screens[next_screen]:next_screen})
@@ -46,12 +49,17 @@ def navigate(serial, folder):
 
 
 if __name__ == '__main__':
-    serial, = sys.argv[1:]
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('serial')
+    parser.add_argument('--stop-at-prompt', action='store_true')
+    options = parser.parse_args()
+    serial = options.serial
     sp.run([here/'diagnose',serial],check=True)
     folder = Path(tempfile.mkdtemp(dir=here.parent/'work',prefix='navigation.'))
     print(folder)
     adb(serial,'push',str(here.parent/'work/v1-stage/display'),helper)
     try:
-        navigate(serial,folder)
+        navigate(serial,folder,options.stop_at_prompt)
     finally:
         adb(serial,'shell','rm',helper)
