@@ -1,6 +1,15 @@
 #!/bin/sh
-# S92 runs this in the background. Only one UI may own the panel.
-if [ ! -d /run/v1-drawing ]; then
-    /usr/bin/abyss-radio home /usr/data/mnt/sd_0/Music/GABB.EE
+# Claim each development trial before opening the panel. Later boots use HiBy.
+trial() {
+    [ ! -d /run/v1-drawing ] || return 1
+    [ -f /etc/v1-build-id ] || return 0
+    read -r id < /etc/v1-build-id || return 1
+    case "$id" in *[!0-9a-f]*) return 1 ;; esac
+    [ "${#id}" = 32 ] || return 1
+    mkdir "/usr/data/.abyss-trial-$id" || return 1
+}
+if trial; then
+    /usr/bin/abyss-radio home /usr/data/mnt/sd_0/Music/GABB.EE > /run/abyss.log 2>&1
+    echo "launcher exit $?" >> /run/abyss.log
 fi
 exec /usr/bin/hiby_player.sh

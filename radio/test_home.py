@@ -21,6 +21,7 @@ with TemporaryDirectory(dir=work) as directory:
     assert radio not in (home, missing, b"")
     assert frame("120,142","next") != radio
     assert frame("120,142","next","prev") == radio
+    assert frame("120,142","110,220","20,20") == radio
     assert frame("120,142","20,20") == home
     assert frame("120,142","20,20","play") == b""
     for name,data in {"home":home,"missing":missing,"radio":radio,
@@ -28,6 +29,7 @@ with TemporaryDirectory(dir=work) as directory:
         (work/(name+".ppm")).write_bytes(b"P6\n240 320\n255\n"+data)
 
     script = Path("radio/start").read_text().replace("/usr/bin/", "./").replace("/run/", "./")
+    script = script.replace("/etc/v1-build-id", "./build-id").replace("/usr/data/", "./")
     def stub(name, text):
         p=root/name
         p.write_text("#!/bin/sh\n"+text+"\n")
@@ -35,7 +37,16 @@ with TemporaryDirectory(dir=work) as directory:
     stub("hiby_player.sh","echo stock")
     for result in [0,1,127]:
         stub("abyss-radio",f'echo "$1"; exit {result}')
-        assert sp.check_output(["sh"],input=script,cwd=root,text=True)=="home\nstock\n"
+        assert sp.check_output(["sh"],input=script,cwd=root,text=True)=="stock\n"
+        assert (root/"abyss.log").read_text()==f"home\nlauncher exit {result}\n"
+    (root/"build-id").write_text("a"*32+"\n")
+    for launched in (True, False):
+        (root/"abyss.log").write_text("")
+        assert sp.check_output(["sh"],input=script,cwd=root,text=True)=="stock\n"
+        assert bool((root/"abyss.log").read_text()) == launched
+    (root/"build-id").unlink()
     (root/"v1-drawing").mkdir()
+    (root/"abyss.log").write_text("")
     assert sp.check_output(["sh"],input=script,cwd=root,text=True)=="stock\n"
+    assert not (root/"abyss.log").read_text()
 print("MIPS home, missing card, navigation, fallback and fish ownership passed")

@@ -93,7 +93,7 @@ The boot script runs a single foreground launcher in the stock background startu
 
 SD Radio is a muted UI test. It reads playlists at selection time from the first card's usual mount point. Whether that mount exists before HiBy starts is unverified. Missing playlists leave the music player option available. Native audio, Bluetooth, power management and USB mode selection still require integration. HiBy can still show its USB screen after handoff.
 
-**Hardware boot unverified.** This image is for development. Keep the recovery kit available. Image verification checks the packaged executable and startup script, the exact S92 change, stock wrapper preservation and OTA contents. For additional offline checks, set W to the absolute build directory and run:
+**The one-shot development trial reproduced the freeze. See [hardware findings](HANDOFF.md).** This image is for development. Keep the recovery kit available. Image verification checks the packaged executable and startup script, the exact S92 change, stock wrapper preservation and OTA contents. For additional offline checks, set W to the absolute build directory and run:
 
 ```bash
 export W=/absolute/path/to/work/build.XXXXXXXX
@@ -142,3 +142,9 @@ Use `--stop-at-prompt` with the navigation command to inspect the SD update dial
 Before confirming, start `python3 dev/watch-update.py SERIAL work/build.XXXXXXXX/output/build-id`. It watches for USB disconnect and reconnect, checks device identity via diagnostics, compares the live ID, and checks HiBy, the key service, ADB and a writable exFAT first card. It sends no update commands. A timeout requires inspection. Never repeat OK automatically.
 
 On one V1.2 development player the complete SD update ran over USB. The new ID matched, the home screen appeared without the USB dialog, and a second navigation test cancelled and returned home. This test used the HiBy launcher. It did not exercise Abyss or audio playback.
+
+### Trial profile and startup checks
+
+The explicit combination V1_DEVELOPMENT=1 and V1_ABYSS_TRIAL=1 was used for a single-launch diagnostic. Do not use it as a daily profile. The launcher claims a build-specific directory under /usr/data before opening the panel. Later boots of the same build skip the trial. A new build ID starts a new trial. Do not remove the marker to repeat a failed experiment.
+
+The update watcher requires the reviewed display helper and read-only kernel logs. It checks for audio allocation failures and waits for a recognized English HiBy home screen. A different language or layout needs independent review. It does not confirm audible playback.

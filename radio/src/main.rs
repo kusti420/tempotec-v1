@@ -1,5 +1,6 @@
 //! Offline V1 radio engine. Decode to a test sink until the hardware path is verified.
 mod launcher;
+mod local;
 #[cfg(target_arch = "mips")]
 mod owner;
 #[cfg(target_arch = "mips")]
@@ -288,6 +289,9 @@ fn main() -> Result<()> {
         .next()
         .ok_or("expected probe, pcm, serve or stations")?;
     let path = PathBuf::from(args.next().ok_or("missing path")?);
+    if cmd == "local" || cmd == "local-muted" {
+        return local::run(&path, cmd == "local-muted");
+    }
     if cmd == "home-screen" {
         let mut home = launcher::Launcher::new(&path);
         for event in args {

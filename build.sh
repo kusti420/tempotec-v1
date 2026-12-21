@@ -8,6 +8,10 @@ if [[ ${V1_DEVELOPMENT:-0} == 1 && ${V1_ABYSS_HOME:-0} == 1 ]]; then
     echo "Development requires the HiBy launcher" >&2
     exit 2
 fi
+if [[ ${V1_ABYSS_TRIAL:-0} == 1 ]]; then
+    [[ ${V1_DEVELOPMENT:-0} == 1 ]] || { echo "Trial requires a development build ID" >&2; exit 2; }
+    export V1_ABYSS_HOME=1
+fi
 export STOCK
 STOCK=$(realpath "$1")
 cd "$(dirname "$0")"

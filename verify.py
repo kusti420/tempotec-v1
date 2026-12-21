@@ -100,7 +100,9 @@ if home:
     assert after == before.replace(b"PL01=/usr/bin/hiby_player.sh",b"PL01=/usr/bin/abyss-start")
     sp.run(["sh","-n"],input=after,check=True)
 if development:
-    assert not home
+    assert home == (os.getenv("V1_ABYSS_TRIAL") == "1")
+    if home:
+        sp.run([sys.executable, "radio/test_home.py"], check=True)
     for name in (PLAYER, WRAPPER, *USB):
         expected.add(name)
         before = sp.check_output(["7z","x","-so",out.parent / "stock.sq",name])

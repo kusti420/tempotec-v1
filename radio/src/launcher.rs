@@ -24,7 +24,7 @@ impl Launcher {
             .split_once(',')
             .and_then(|(x, y)| Some((x.parse::<usize>().ok()?, y.parse::<usize>().ok()?)));
         if let Some(view) = &mut self.view {
-            if matches!(point, Some((0..=239, 0..=43))) {
+            if !view.listing && matches!(point, Some((0..=239, 0..=43))) {
                 self.view = None;
             } else {
                 view.input(cmd)?;

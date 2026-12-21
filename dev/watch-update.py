@@ -4,6 +4,8 @@ import subprocess as sp
 import sys
 import time
 import re
+import health
+from screen import capture, adb
 
 serial, marker = sys.argv[1:]
 expected = Path(marker).read_text().strip()
@@ -46,6 +48,22 @@ while time.monotonic() < deadline:
     processes = read('ps')
     if all(p in processes for p in ('/usr/lib/hiby_player','/usr/bin/v1-keys','adbd')) and (
             '/dev/mmcblk0p1 /usr/data/mnt/sd_0 exfat rw,' in read('cat','/proc/mounts')):
+        health.check(read('dmesg'))
+        helper = '/tmp/v1-display'
+        base = Path(__file__).resolve().parents[1] / 'work'
+        adb(serial, 'push', str(base/'v1-stage/display'), helper)
+        try:
+            while True:
+                state, frame = capture(serial)
+                if state in ('3e051a78','b7a0ddec'):
+                    break
+                if time.monotonic() >= deadline:
+                    frame.save(base/(expected+'-unexpected.png'))
+                    raise SystemExit('HiBy home not visible: '+state)
+                time.sleep(1)
+            frame.save(base/(expected+'-home.png'))
+        finally:
+            adb(serial,'shell','rm',helper)
         print('Verified', actual, 'HiBy, keys, ADB and first exFAT card')
         break
     time.sleep(2)

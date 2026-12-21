@@ -1,4 +1,5 @@
 # TempoTec Variations V1 recovery and firmware mods
+[Current hardware findings and Abyss handoff](HANDOFF.md)
 
 A Linux recovery guide and a small firmware project for the **TempoTec Variations V1 with Ingenic X1600**. The recovery procedure brought one black-screen player back to the standalone player interface. The build scripts add long-press track skipping and the Ichthys OS spinning fish to stock V1.2.
 

@@ -81,7 +81,7 @@ pub struct View {
     pub(super) radio: Radio,
     pub(super) volume: u16,
     pub(super) paused: bool,
-    listing: bool,
+    pub(super) listing: bool,
 }
 impl View {
     pub fn new(radio: Radio) -> Self {
@@ -234,6 +234,7 @@ pub fn home(missing: bool) -> Vec<u8> {
 }
 impl View {
     pub fn preview(&self) -> Vec<u8> {
+        if self.listing { return self.render(); }
         let mut fb = Screen(self.render());
         fb.rect(0, 0, 240, 43, Rgb888::BLACK);
         fb.text(12, 11, "< HOME", true, GREEN);
