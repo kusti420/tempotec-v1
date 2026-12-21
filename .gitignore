@@ -7,3 +7,4 @@
 *.o
 *.mips
 __pycache__/
+/radio/target/

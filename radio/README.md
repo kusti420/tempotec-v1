@@ -1,0 +1,32 @@
+# Abyss SD Radio engine
+
+This is an experimental Rust decoder and station controller for the MIPS Linux userspace on the TempoTec Variations V1. It runs under QEMU with the V1.2 system libraries. The firmware installer does not include it. There is no attached audio sink, touchscreen renderer, Bluetooth service or physical key reader yet.
+
+## Build and test
+
+Use the work directory from a [V1 firmware build](../BUILD.md). It contains the extracted V1 libraries and MIPS startup objects. The cross build uses Rust 1.91.1 with the rust-src component, Cargo's experimental build-std flag, and LLVM lld. The script sets RUSTC_BOOTSTRAP for that Cargo invocation. The tests need qemu-mipsel, Python 3 and FFmpeg with MP3 and Vorbis encoders.
+
+Run from the repository root.
+
+```sh
+export W=/absolute/path/to/work/build.XXXXXXXX
+bash radio/cross.sh --locked
+python3 radio/test.py
+```
+
+The test generates short audio fixtures and keeps all decoded output in memory. It checks WAV and FLAC sample equality, MP3 and Vorbis decoding, station changes in both directions, returning to the next packet of an interrupted song, automatic advancement at EOF, and rejection of empty lists or entries outside the station directory.
+
+## Library contract
+
+The selected directory contains UTF-8 extended M3U playlists named Hardstyle, Hardcore, Deutscher Krach and Mix, each with a .m3u extension. Only populated stations are used. Entries are relative paths in the station's own folder, for example `Hardstyle/song.flac`. Use a trusted local directory. Sort and rotate tracks on the host. The engine follows each playlist in order and loops.
+
+## Offline commands
+
+Run `qemu-mipsel -L "$W/base" "$W/rust/mipsel-unknown-linux-gnu/release/abyss-radio"` followed by a command.
+
+* `probe FILE...` decodes the first playable packet of each file. Recoverable decoder errors skip a damaged packet. The probe reports the initial skip count. It does not verify the entire track.
+* `pcm FILE` decodes to signed 16-bit little-endian interleaved PCM on stdout at the source rate. Redirect stdout to a file.
+* `stations DIRECTORY next end prev` prints the selected station and checks its current file after each event.
+* `serve DIRECTORY` responds to single-byte requests on stdin. A period requests the next packet. Greater-than and less-than tune forward and backward and return a packet. The letter q exits. Pausing requests pauses decoding. Each response is five little-endian u32 values (zero-based station and song, sample rate, channel count, payload byte length), then the interleaved PCM bytes. EOF advances within a station. A file that cannot decode any audio returns an error.
+
+Keep hardware integration separate until audio routing, rate changes, volume limits and ownership of the audio device have been verified on the V1. Emulation does not establish real-time performance or hardware compatibility.

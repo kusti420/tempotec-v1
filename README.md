@@ -30,6 +30,8 @@ Select **Library → SD Radio → Choose music folder**. Choosing a station afte
 
 Run `python preview/test_preview.py` with Python Playwright and Chromium at `/usr/bin/chromium`. Tests use generated silent WAV files and muted browser output.
 
+See the [native Rust radio experiment](radio/README.md) for the MIPS decoder, station controller and offline tests.
+
 ## Ichthys OS startup
 
 ![Spinning fish on the V1 canvas](preview.gif)
