@@ -78,3 +78,25 @@ Stock V1.2 configures a headset warning at 34, a lock value of 50 and a default 
 The default build preserves the warning. To opt out of the volume prompt, run `V1_NO_VOLUME_PROMPT=1 ./build.sh /path/to/stock/v1.upt`. This changes only `vol_warn_enable` in config.json. The verifier compares the packaged config with stock. The owner reported that the recommended-level popup appeared to be gone after installation. The player still showed 100 steps. Other warnings have not been tested. This option leaves the gain curves, default volume and volume lock unchanged.
 
 [volume_model.py](volume_model.py) is an offline experiment for Python 3.10+. Pass the unpacked `usr/resource/ot_devices.json` as its argument. It checks 200 distinct hardware/software control pairs plus mute per gain profile. It preserves the original peak. This does not demonstrate 200 audible levels. The V1.2 player uses fixed-size gain records, so expanding the arrays in place is unsuitable. No build installs this model.
+
+## Abyss Home development image
+
+This opt-in variant starts Abyss first at S92. The normal build remains unchanged. Install Rust 1.91.1 with the rust-src component in addition to the tools above. Run the following in the checkout.
+
+```bash
+V1_ABYSS_HOME=1 ./build.sh /path/to/stock/v1.upt
+```
+
+The boot script runs a single foreground launcher in the stock background startup slot. If the fish renderer still owns the screen, it skips Abyss. Otherwise, Play on Home or the Music player tile exits Abyss and starts the original HiBy wrapper. The same handoff follows 30 seconds of inactivity or a launcher error. A 45-second process alarm bounds a hung userspace loop. HiBy stays in control until reboot. No live switching back is implemented.
+
+SD Radio is a muted UI test. It reads playlists at selection time from the first card's usual mount point. Whether that mount exists before HiBy starts is unverified. Missing playlists leave the music player option available. Native audio, Bluetooth, power management and USB mode selection still require integration. HiBy can still show its USB screen after handoff.
+
+**Hardware boot unverified.** This image is for development. Keep the recovery kit available. Image verification checks the packaged executable and startup script, the exact S92 change, stock wrapper preservation and OTA contents. For additional offline checks, set W to the absolute build directory and run:
+
+```bash
+export W=/absolute/path/to/work/build.XXXXXXXX
+python3 radio/test_home.py
+python3 radio/test.py
+rustc --edition 2021 radio/test_idle.rs -o "$W/test_idle"
+"$W/test_idle"
+```

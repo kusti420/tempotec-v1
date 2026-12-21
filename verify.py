@@ -45,6 +45,13 @@ assets["etc/init.d/S90fish"] = Path("handoff")
 boot = "usr/resource/litegui/boot_animation/en"
 assert Path("player-fish/config.ini").read_text().splitlines() == ["0.png"] * 6
 assert new[f"{boot}/config.ini"] == stock[f"{boot}/config.ini"]
+home = os.getenv("V1_ABYSS_HOME") == "1"
+if home:
+    assets["usr/bin/abyss-radio"] = out.parent / "rust/mipsel-unknown-linux-gnu/release/abyss-radio"
+    assets["usr/bin/abyss-start"] = Path("radio/start")
+    sp.run(["sh", "-n", "radio/start"], check=True)
+    for name in ("usr/bin/abyss-start","usr/bin/abyss-radio"):
+        assert new[name][:3] == new["usr/bin/v1-spin"][:3]
 assert set(new) - set(stock) == {
     "usr/bin/v1-keys",
     "etc/init.d/S91v1keys",
@@ -75,6 +82,14 @@ if os.getenv("V1_NO_VOLUME_PROMPT") == "1":
     volume["vol_warn_enable"] = 0
     assert json.loads(current) == settings
     assert current == original.replace(b'"vol_warn_enable":1', b'"vol_warn_enable":0')
+if home:
+    start = "etc/init.d/S92_03_start_music_player"
+    expected.add(start)
+    before = sp.check_output(["7z","x","-so",out.parent / "stock.sq",start])
+    after = sp.check_output(["7z","x","-so",out / "controls.sq",start])
+    assert before.count(b"PL01=/usr/bin/hiby_player.sh") == 1
+    assert after == before.replace(b"PL01=/usr/bin/hiby_player.sh",b"PL01=/usr/bin/abyss-start")
+    sp.run(["sh","-n"],input=after,check=True)
 assert changed == expected
 assert all(stock[k][:3] == new[k][:3] for k in stock)
 for n in [adc, gpio, "usr/bin/v1-keys", "etc/init.d/S91v1keys"]:

@@ -22,6 +22,7 @@ python3 package.py "$OUT" prepare
 unsquashfs -processors 1 -no-progress -d "$W/base" "$W/stock.sq" lib
 bash headers.sh
 bash compile.sh
+if [[ ${V1_ABYSS_HOME:-0} == 1 ]]; then bash radio/cross.sh --locked; fi
 fakeroot bash "$SRC/image.sh"
 python3 verify.py "$OUT"
 python3 package.py "$OUT" pack

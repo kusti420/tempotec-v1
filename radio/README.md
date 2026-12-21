@@ -1,6 +1,6 @@
 # Abyss SD Radio engine
 
-This is an experimental Rust decoder and station controller for the MIPS Linux userspace on the TempoTec Variations V1. It runs on V1 hardware and under QEMU with the V1.2 system libraries. The firmware installer does not include it. The timed display diagnostic uses the touchscreen and media keys. Audio output and Bluetooth integration are pending.
+This is an experimental Rust decoder and station controller for the MIPS Linux userspace on the TempoTec Variations V1. It runs on V1 hardware and under QEMU with the V1.2 system libraries. Only the optional Abyss Home development image includes it. The timed display diagnostic uses the touchscreen and media keys. Audio output and Bluetooth integration are pending.
 
 ## Build and test
 

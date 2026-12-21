@@ -11,6 +11,10 @@ A Linux recovery guide and a small firmware project for the **TempoTec Variation
 | Working player and a stock V1.2 update | [Build a custom update](BUILD.md) |
 | Nothing appears in USB logs | [Check the connection first](RECOVERY.md#check-the-connection) |
 
+## Abyss Home development build
+
+[Optional native launcher](BUILD.md#abyss-home-development-image) starts before HiBy, with a muted SD Radio preview. HiBy handles playback and settings after handoff. Hardware boot is unverified.
+
 ## Abyss interface preview
 
 ![Now playing](preview/player.png) ![Library](preview/library.png)

@@ -1,0 +1,6 @@
+#!/bin/sh
+# S92 runs this in the background. Only one UI may own the panel.
+if [ ! -d /run/v1-drawing ]; then
+    /usr/bin/abyss-radio home /usr/data/mnt/sd_0/Music/GABB.EE
+fi
+exec /usr/bin/hiby_player.sh

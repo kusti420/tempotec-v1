@@ -203,3 +203,41 @@ pub fn snapshot(radio: Radio, args: impl Iterator<Item = std::ffi::OsString>) ->
     out.write_all(&view.render())?;
     Ok(())
 }
+
+pub fn home(missing: bool) -> Vec<u8> {
+    let mut fb = Screen(vec![0; W * H * 3]);
+    fb.text(12, 14, "ABYSS", true, GREEN);
+    fb.text(164, 18, "V1 / DEV", false, DIM);
+    for y in [50, 142, 234] {
+        fb.rect(0, y, 240, 1, RULE);
+    }
+    fb.rect(0, 51, 3, 91, GREEN);
+    fb.text(12, 72, "Music player", true, CREAM);
+    fb.text(214, 72, ">", true, GREEN);
+    fb.text(12, 103, "HiBy playback + settings", false, DIM);
+    fb.text(12, 164, "SD Radio", true, CREAM);
+    fb.text(214, 164, ">", true, ORANGE);
+    fb.text(
+        12,
+        195,
+        if missing {
+            "No playlists / Tap to retry"
+        } else {
+            "Muted control preview"
+        },
+        false,
+        ORANGE,
+    );
+    fb.text(12, 254, "Play opens HiBy", false, CREAM);
+    fb.text(12, 278, "Auto-open after 30s idle", false, DIM);
+    fb.0
+}
+impl View {
+    pub fn preview(&self) -> Vec<u8> {
+        let mut fb = Screen(self.render());
+        fb.rect(0, 0, 240, 43, Rgb888::BLACK);
+        fb.text(12, 11, "< HOME", true, GREEN);
+        fb.text(188, 15, "MUTED", false, ORANGE);
+        fb.0
+    }
+}

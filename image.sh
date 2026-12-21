@@ -3,6 +3,11 @@ set -euo pipefail
 cd "$OUT"
 unsquashfs -processors 1 -no-progress -d root "$W/stock.sq"
 cd root
+if [[ ${V1_ABYSS_HOME:-0} == 1 ]]; then
+    install -m755 "$W/rust/mipsel-unknown-linux-gnu/release/abyss-radio" usr/bin/abyss-radio
+    install -m755 "$SRC/radio/start" usr/bin/abyss-start
+    sed -i "s|^PL01=/usr/bin/hiby_player.sh$|PL01=/usr/bin/abyss-start|" etc/init.d/S92_03_start_music_player
+fi
 if [[ ${V1_NO_VOLUME_PROMPT:-0} == 1 ]]; then
     sed -i 's/"vol_warn_enable":1/"vol_warn_enable":0/' usr/resource/config.json
 fi
