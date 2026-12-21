@@ -1,6 +1,6 @@
 # Abyss SD Radio engine
 
-This is an experimental Rust decoder and station controller for the MIPS Linux userspace on the TempoTec Variations V1. It runs on V1 hardware and under QEMU with the V1.2 system libraries. The firmware installer does not include it. There is no attached audio sink, touchscreen renderer, Bluetooth service or physical key reader yet.
+This is an experimental Rust decoder and station controller for the MIPS Linux userspace on the TempoTec Variations V1. It runs on V1 hardware and under QEMU with the V1.2 system libraries. The firmware installer does not include it. The timed display diagnostic uses the touchscreen and media keys. Audio output and Bluetooth integration are pending.
 
 ## Build and test
 
@@ -56,3 +56,16 @@ Read-only checks on one modified V1.2 player with test mode enabled showed the f
 A temporary build ran from RAM alongside HiBy. The station test checked 25 selections across four playlists, including forward and reverse wraparound and simulated ends of tracks. The first decoded packet of each of the 16 files was 44.1 kHz stereo with zero skipped packets. A second session produced 312,420 bytes for five muted audio packet requests and one in-memory frame. The test binary was removed and HiBy retained its process ID.
 
 These checks used scripted input. They did not exercise the physical buttons, display panel, audio outputs, Bluetooth, sustained playback or touch latency.
+
+### Temporary display diagnostic
+
+The MIPS build includes a read-only `hardware` query and a timed `panel DIRECTORY` diagnostic. The latter takes exclusive control of the touchscreen and mapped media buttons for up to 30 seconds. It shows a UI simulation, including the play state. It has **no sound output**. Keep the player idle. It is experimental and does not coordinate ownership with HiBy. A display change aborts the test, and normal exit restores the original framebuffer page. A forced exit can leave the test page visible. No boot scripts are changed.
+
+The first two-second display-only run read back the RGB565 frame and restored the previous page. The player advertised touch axes of 720 × 1280 despite the 240 × 320 screen. Verify actual events before relying on coordinates. Test the framebuffer and input adapter on the host with:
+
+```sh
+clang -Wall -Werror radio/test_panel.c -o "$W/test_panel"
+"$W/test_panel"
+```
+
+**Audio incident.** An earlier combined test attempted silent output to the CS43198 PCM before opening the display. USB disconnected before the first result and returned in storage mode, consistent with a reboot. The cause remains unknown. The direct audio test has been removed. Do not assume that a free PCM subdevice means the audio path is safe to open while HiBy runs.

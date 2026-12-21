@@ -1,4 +1,6 @@
 //! Offline V1 radio engine. Decode to a test sink until the hardware path is verified.
+#[cfg(target_arch = "mips")]
+mod panel;
 mod ui;
 use std::{
     env,
@@ -268,11 +270,25 @@ fn session(radio: Radio) -> Result<()> {
     Ok(())
 }
 fn main() -> Result<()> {
+    #[cfg(target_arch = "mips")]
+    if env::args().nth(1).as_deref() == Some("hardware") {
+        extern "C" {
+            fn hardware_info() -> i32;
+        }
+        if unsafe { hardware_info() } != 0 {
+            return Err("hardware inspection failed".into());
+        }
+        return Ok(());
+    }
     let mut args = env::args_os().skip(1);
     let cmd = args
         .next()
         .ok_or("expected probe, pcm, serve or stations")?;
     let path = PathBuf::from(args.next().ok_or("missing path")?);
+    #[cfg(target_arch = "mips")]
+    if cmd == "panel" {
+        return panel::run(Radio::load(&path)?);
+    }
     if cmd == "session" {
         return session(Radio::load(&path)?);
     }
