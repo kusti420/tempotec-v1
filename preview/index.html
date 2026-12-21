@@ -8,12 +8,12 @@
 body{margin:0;min-height:100dvh;background:#171813;color:#c5c1af;display:grid;place-content:center;font:14px monospace}
 main{width:240px;height:320px;background:black;color:#bdb7a5;--accent:#5db04c;position:relative;font:14px monospace}
 header,.row{display:flex;align-items:center;justify-content:space-between}
-header{height:36px;border-bottom:1px solid #25231c;color:var(--accent);padding:0 12px;font-weight:bold;letter-spacing:1px}
+header{height:44px;border-bottom:1px solid #25231c;color:var(--accent);padding:0 12px;font-weight:bold;letter-spacing:1px}
 small,.row{font-size:12px;color:#a8a290;letter-spacing:0;font-weight:normal}
 section{padding:0 12px}
-h1{font:700 19px/24px monospace;margin:12px 0 2px;color:#e3ddca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1{font:700 19px/24px monospace;margin:4px 0 2px;color:#e3ddca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 p{margin:0 0 8px;line-height:18px}
-button,input{cursor:pointer;touch-action:none}
+button,input{cursor:pointer;touch-action:manipulation}input{touch-action:none}
 button{color:inherit;background:black;border:0;font:inherit;height:46px;min-width:44px}
 button:active{color:black;background:var(--accent)}
 input{appearance:none;display:block;width:100%;margin:0;height:40px;background:transparent;accent-color:var(--accent)}
@@ -31,30 +31,53 @@ aside{width:240px;text-align:center;margin-top:18px;color:#bdb7a5;font:12px/18px
 dialog{background:black;color:#bdb7a5;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;--accent:#e8702a}
 dialog button{display:block;width:100%;text-align:left;padding:0 12px;border-bottom:1px solid #25231c}
 dialog button[aria-current=true]{border-left:3px solid var(--accent);color:var(--accent)}
+
+header button{height:43px;color:var(--accent);font-weight:bold;padding:0}
+dialog header button{width:auto;border:none;padding:0}
+dialog>button{display:flex;align-items:center;justify-content:space-between}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+button:disabled{color:#8e897b;cursor:default}
+button:active small{color:black}
+[hidden]{display:none!important}
+#external{height:172px;display:grid;align-content:center;gap:6px}
+#external button{border:1px solid #36362b;color:var(--accent)}
+#external strong{font-size:19px;color:#e3ddca}
+#radio{height:100px;padding-top:5px}
+#radio h1{margin:0 0 4px;color:#e8702a}
+#song,#credit{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:20px}
+#radio .row{margin-top:7px}
 </style>
 <main>
-<header>ABYSS <small>FLAC · 24/96</small><small>84%</small></header>
+<header><button id="menu" aria-label="Menu">≡ ABYSS</button><small id="format">FLAC · 24/96</small><small id="battery">84%</small></header>
 <section>
-<h1 id="title"></h1><p id="artist"></p>
+<div id="local"><div id="album"><h1 id="title"></h1><p id="artist"></p>
 <div class="row"><span id="elapsed"></span><span id="number"></span><span id="duration"></span></div>
 <input aria-label="Seek" id="seek" type="range" min="0" value="82">
-<nav><button aria-label="Previous" id="prev">|◀</button><button aria-label="Play or pause" id="play">Ⅱ</button><button aria-label="Next" id="next">▶|</button></nav>
+</div><div hidden id="radio"><h1 id="station"></h1><span id="song"></span><small id="credit"></small>
+<div class="row"><span id="air"></span><span id="radioTime"></span></div></div>
+<nav><button aria-label="Previous" id="prev">|◀</button><button aria-label="Play or pause" id="play">Ⅱ</button><button aria-label="Next" id="next">▶|</button></nav></div>
+<div hidden id="external"><strong id="source"></strong><small id="detail"></small><button hidden id="phone"></button><button id="return">Resume microSD</button></div>
 <footer><button id="minus" aria-label="Volume down">−</button><button id="library">≡ Library</button><button id="plus" aria-label="Volume up">+</button></footer>
 <div class="row"><span>VOLUME</span><output id="level"></output></div>
 <input aria-label="Volume" id="volume" type="range" min="0" max="200" value="56">
 </section>
-<dialog id="list"><header>LIBRARY</header><div id="tracks"></div><button id="back">‹ Now playing</button></dialog>
+<dialog id="list" aria-labelledby="heading"></dialog>
 </main>
-<aside>240 × 320 · interactive preview<br>Simulated playback · no audio</aside>
+<aside>240 × 320 · interactive preview<br>Demo · Library → SD Radio<br>Selected folders play real audio</aside>
+<input hidden style="display:none" type="file" id="files" webkitdirectory multiple>
 <script>
 const $=id=>document.getElementById(id)
 const songs=[['Low Water','Signal Isles',279],['Night Ferry','Harbour Lights',244],['Under the Ice','Signal Isles',203],['Late Return','Northern Lines',314]]
 let index=0,playing=true,seeking=false
 const time=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+</script>
+<script src="radio.js"></script>
+<script>
 function paint(el){
  const v=+el.value
  el.style.setProperty('--pct',100*v/el.max+'%')
  if(el.id==='volume'){
+ radioVolume()
  $('level').textContent=v+' / 200'
  $('level').style.color=v>150?'#e89b36':''
  }else $('elapsed').textContent=time(v)
@@ -69,30 +92,301 @@ function select(i,start=0){
  $('seek').max=total
  $('seek').value=start
  paint($('seek'))
- Array.from($('tracks').children).forEach((el,n)=>el.setAttribute('aria-current',n===index))
+ if(page==='Songs'||page==='Library')render()
 }
-songs.forEach(([title],i)=>{
+const state={
+ phone:false,input:'microSD',output:'3.5 mm',wifi:false,codec:'LDAC',sync:false,
+ mode:'Repeat all',brightness:100,sleep:0,percent:true,favorites:new Set()
+}
+// Demo events stand in for discovery, pairing and audio profile callbacks.
+const bt={saved:new Set(),active:null,device:null,phase:'Idle',job:null}
+function cancelBT(){
+ clearTimeout(bt.job)
+ bt.phase='Idle'
+}
+function startBT(phase){
+ cancelBT()
+ bt.phase=phase
+ render()
+ bt.job=setTimeout(()=>{
+  if(phase==='Scanning')bt.phase='Found'
+  else if(bt.device==='Studio buds')bt.phase='Out of range'
+  else if(phase==='Pairing'){
+   bt.saved.add(bt.device)
+   return startBT('Connecting')
+  }else{
+   bt.active=bt.device
+   state.phone=false
+   state.input='microSD'
+   state.output='Bluetooth'
+   bt.phase='Connected'
+   refresh()
+  }
+  render()
+ },600)
+}
+function disconnect(){
+ bt.active=null
+ if(state.output==='Bluetooth')state.output=state.lastJack
+ if(state.codec==='aptX')state.codec='LDAC'
+ refresh()
+}
+state.lastJack=state.output
+const historyStack=[]
+let page='',filter=null
+const local=()=>state.input==='microSD'
+const wired=['3.5 mm','4.4 mm']
+const receivers=['Bluetooth DAC','USB DAC']
+const outputs=[...wired,'Bluetooth','USB OTG','S/PDIF']
+function refresh(){
+ $('local').hidden=!local()
+ $('external').hidden=local()
+ const receiver=state.input==='Bluetooth DAC'
+ $('phone').hidden=!receiver
+ $('phone').textContent=state.phone?'Disconnect phone':'Simulate phone pairing'
+ $('source').textContent=state.input
+ $('detail').textContent=state.input==='USB storage'?'Playback suspended':
+  receiver&&!state.phone?'Visible as TempoTec V1':
+  (state.input==='USB DAC'?'PCM 24/96':'Phone · '+state.codec)+' → '+state.output
+ $('format').textContent=!local()?'DEMO':state.output==='3.5 mm'?'FLAC · 24/96':
+  state.output==='Bluetooth'?state.codec:state.output
+ $('battery').textContent=state.percent?'84%':''
+ $('album').hidden=radio.active
+ $('radio').hidden=!radio.active
+ if(local()&&radio.active)$('format').textContent='SD RADIO'
+ syncRadio()
+ $('play').textContent=(radio.active?radio.playing:playing)?'Ⅱ':'▶'
+ $('library').textContent=local()?radio.active?'≡ Stations':'≡ Library':'≡ Inputs'
+ for(const id of ['plus','minus','volume'])$(id).disabled=state.input==='USB storage'
+ document.querySelector('main').style.filter='brightness('+state.brightness+'%)'
+}
+function enter(name){
+ if(page)historyStack.push(page)
+ page=name
+ if(!$('list').open){
+  $('list').show()
+  document.querySelector('section').inert=true
+  $('menu').inert=true
+ }
+ render()
+}
+function closePage(){
+ cancelBT()
+ historyStack.length=0
+ page=''
+ $('menu').inert=document.querySelector('section').inert=false
+ $('list').close()
+ refresh()
+ $('menu').focus({preventScroll:true})
+}
+function back(){
+ cancelBT()
+ if(!historyStack.length)return closePage()
+ page=historyStack.pop()
+ render()
+}
+function changeInput(input){
+ if(input!==state.input)state.phone=false
+ state.input=input
+ if(!local()){
+  disconnect()
+  state.output=state.lastJack
+ }
+
+ closePage()
+}
+function row(name,action,value='',selected=false){
  const b=document.createElement('button')
- b.textContent=(i+1)+'  '+title
- b.onclick=()=>{select(i);$('list').close()}
- $('tracks').append(b)
-})
-$('library').onclick=()=>$('list').show()
-$('back').onclick=()=>$('list').close()
-$('next').onclick=()=>select(index+1)
-$('prev').onclick=()=>select(index-1)
-$('play').onclick=()=>{$('play').textContent=(playing=!playing)?'Ⅱ':'▶'}
+ b.textContent=name
+ b.setAttribute('aria-label',name)
+ if(value){
+  const hint=document.createElement('small')
+  hint.textContent=value
+  b.append(hint)
+ }
+ if(selected)b.setAttribute('aria-current','true')
+ b.disabled=!action
+ b.onclick=action
+ $('list').append(b)
+}
+function cycle(label,key,values,suffix=''){
+ row(label,()=>{
+  state[key]=values[(values.indexOf(state[key])+1)%values.length]
+  refresh()
+  render(label)
+ },state[key]+suffix)
+}
+function toggle(label,key){
+ row(label,()=>{state[key]=!state[key];refresh();render(label)},state[key]?'On':'Off')
+}
+function render(focus){
+ $('list').innerHTML='<header><button aria-label="Back">‹ Back</button><span id="heading"></span><button aria-label="Close">×</button></header>'
+ $('heading').textContent=page.toUpperCase()
+ const [left,right]=$('list').querySelectorAll('button')
+ left.onclick=back
+ right.onclick=closePage
+ const link=(name,value='›')=>row(name,()=>enter(name),value)
+ const tracks=(name,match)=>row(name,()=>{filter=match;enter('Songs')},String(songs.filter(match).length))
+ switch(page){
+ case 'Menu':
+  link('Inputs',state.input)
+  link('Outputs',state.input==='USB storage'?'Paused':state.output)
+  link('Wireless',state.wifi?'Wi-Fi on':'Wi-Fi off')
+  link('Playback',state.mode)
+  link('Display',state.brightness+'%')
+  link('Library')
+  break
+ case 'Inputs':
+  for(const name of ['microSD',...receivers,'USB storage'])
+   row(name,()=>changeInput(name),name===state.input?'Active':'',name===state.input)
+  break
+ case 'Outputs':
+  if(state.input==='USB storage'){row('Resume microSD',()=>changeInput('microSD'));break}
+  for(const name of local()?outputs:wired)
+   row(name,()=>{
+    if(name==='Bluetooth')return enter('Devices')
+    disconnect()
+    state.output=name
+    if(wired.includes(name))state.lastJack=name
+    closePage()
+   },state.output===name?'Active':'',state.output===name)
+  break
+ case 'Wireless':
+  toggle('Wi-Fi 2.4 GHz','wifi')
+  row('Bluetooth DAC',()=>changeInput('Bluetooth DAC'),'Receive')
+  link('Devices',bt.active?'Online':'Pair audio')
+  cycle('BT codec','codec',state.output==='Bluetooth'?['LDAC','AAC','SBC','aptX']:['LDAC','AAC','SBC'])
+  toggle('Volume sync','sync')
+  break
+ case 'Pair phone':
+  row('Demo phone',null)
+  row('Match code 381 942',null)
+  row('Accept',()=>{state.phone=true;closePage()})
+  row('Decline',closePage)
+  break
+ case 'Devices':
+  row(bt.phase==='Scanning'?'Cancel scan':'Scan nearby',()=>{
+   if(bt.phase==='Scanning'){cancelBT();render()}
+   else startBT('Scanning')
+  },bt.phase==='Scanning'?'Scanning':'')
+  for(const name of new Set([...bt.saved,...(bt.phase==='Found'?['Abyss cans','Studio buds']:[])])){
+   row(name,()=>{
+    cancelBT()
+    bt.device=name
+    enter('Device')
+   },name===bt.active?'Connected':bt.saved.has(name)?'Saved':'New')
+  }
+  if(!bt.saved.size&&bt.phase==='Idle')row('No saved devices',null)
+  break
+ case 'Device':{
+  const name=bt.device,saved=bt.saved.has(name),active=name===bt.active
+  row(name,null)
+  row(active?'Connected':bt.phase==='Idle'?(saved?'Saved':'New device'):bt.phase,null)
+  if(['Pairing','Connecting'].includes(bt.phase)){
+   row('Cancel',()=>{cancelBT();render()})
+   break
+  }
+  if(active)row('Disconnect',()=>{disconnect();cancelBT();render()})
+  else row(bt.phase==='Out of range'?'Retry':saved?'Connect':'Pair & connect',
+   ()=>startBT(saved?'Connecting':'Pairing'))
+  if(saved)row('Forget device',()=>enter('Forget'))
+  break
+ }
+ case 'Forget':
+  row(bt.device,null)
+  row('Confirm removal',()=>{
+   if(bt.active===bt.device)disconnect()
+   bt.saved.delete(bt.device)
+   historyStack.pop()
+   back()
+  })
+  row('Cancel',back)
+  break
+ case 'Playback':
+  cycle('Play mode','mode',['Repeat all','Repeat one','Shuffle','In order'])
+  for(const min of [0,15,30,60]){
+   const active=min?state.sleep>0&&state.minutes===min:!state.sleep
+   row(min?'Sleep in '+min+' min':'Sleep off',()=>{
+    state.minutes=min
+    state.sleep=min?Date.now()+min*60000:0
+    render()
+   },active?'Selected':'',active)
+  }
+  break
+ case 'Display':
+  cycle('Brightness','brightness',[100,85,70,55],'%')
+  toggle('Battery %','percent')
+  break
+ case 'No music':
+  row('No supported files',null)
+  break
+ case 'SD Radio':
+  stationMenu()
+  break
+ case 'Library':{
+  link('SD Radio')
+  tracks('All tracks',()=>true)
+  link('Artists')
+  tracks('Favorites',(_,i)=>state.favorites.has(i))
+  const saved=state.favorites.has(index)
+  row(saved?'Remove favorite':'Add favorite',local()?()=>{
+   if(saved)state.favorites.delete(index)
+   else state.favorites.add(index)
+   render()
+  }:null,'Current')
+  break
+ }
+ case 'Artists':
+  for(const artist of new Set(songs.map(s=>s[1])))tracks(artist,s=>s[1]===artist)
+  break
+ case 'Songs':
+  songs.forEach(([title],i)=>{
+   if(filter(songs[i],i))row(title,()=>{radio.active=false;playing=true;select(i);changeInput('microSD')},time(songs[i][2]),i===index)
+  })
+  if(!songs.some(filter))row('No favorites yet',null)
+ }
+ const target=[...$('list').querySelectorAll('button')].find(b=>b.ariaLabel===focus)
+ ;(target||left).focus({preventScroll:true})
+}
+$('menu').onclick=()=>enter('Menu')
+$('library').onclick=()=>enter(local()?radio.active?'SD Radio':'Library':'Inputs')
+$('phone').onclick=()=>{
+ if(state.phone){state.phone=false;refresh()}
+ else enter('Pair phone')
+}
+$('return').onclick=()=>changeInput('microSD')
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&page)back()})
+$('next').onclick=()=>navigate(1)
+$('prev').onclick=()=>navigate(-1)
+$('play').onclick=()=>{if(radio.active)radio.playing=!radio.playing;else playing=!playing;refresh()}
 for(const id of ['seek','volume'])$(id).oninput=()=>paint($(id))
 $('seek').onpointerdown=()=>seeking=true
-for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>seeking=false)
+for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,()=>seeking=false)
 function step(d){$('volume').value=+$('volume').value+d;paint($('volume'))}
-$('minus').onclick=()=>step(-1)
-$('plus').onclick=()=>step(1)
-select(0,82);paint($('volume'))
+
+select(0,82);paint($('volume'));refresh()
 setInterval(()=>{
- if(!playing||seeking)return
- if(+$('seek').value>=+$('seek').max)select(index+1)
- else{$('seek').stepUp();paint($('seek'))}
+ if(state.sleep&&Date.now()>=state.sleep){
+  state.sleep=0
+  radio.playing=false
+  playing=false
+  refresh()
+  if(page==='Playback')render()
+ }
+ if(radio.active){
+  const c=radio.current
+  if(local()&&radio.playing&&!c.current.file){
+   if(++c.position>=c.current.duration)advance()
+   else drawRadio()
+  }
+  return
+ }
+ if(!local()||!playing||seeking)return
+ if(+$('seek').value<+$('seek').max){$('seek').stepUp();paint($('seek'));return}
+ if(state.mode==='In order'&&index===songs.length-1){playing=false;refresh();return}
+ if(state.mode==='Repeat one')select(index)
+ else if(state.mode==='Shuffle')select(index+1+Math.floor(Math.random()*(songs.length-1)))
+ else select(index+1)
 },1000)
 </script>
 </html>

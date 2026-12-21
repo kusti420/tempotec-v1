@@ -15,9 +15,20 @@ A Linux recovery guide and a small firmware project for the **TempoTec Variation
 
 ![Now playing](preview/player.png) ![Library](preview/library.png)
 
-Open [preview/index.html](preview/index.html) locally in a browser. Playback is simulated. The prototype uses a full-width volume slider with 200 levels plus mute, single-step controls, track navigation, seeking and a library. It is separate from the firmware. The V1 still uses its stock 100-step audio engine.
+![Pairing](preview/bluetooth.png) ![SD Radio](preview/radio.png)
 
-The V1.2 volume popup has a 183-pixel track. Its drag handler updates the saved volume setting and calls the audio path for each changed value. The native design should draw the newest touch position immediately, keep a single pending audio target and apply the final position on release. Measure both visual lag and audible response on hardware before claiming a speed improvement.
+Open [preview/index.html](preview/index.html) with the adjacent [radio.js](preview/radio.js) in a browser. **This is a prototype.** The installed player still has its stock 100-step audio engine. The prototype simulates 200 steps plus mute, music library, Bluetooth pairing, USB modes, output selection, display and sleep settings. Connection and routing choices do not control the computer or V1. Device options follow [TempoTec's V1 specifications](https://www.tempotec.net/products/tempotec-v1-hifi-music-player).
+
+### SD Radio
+
+Select **Library → SD Radio → Choose music folder**. Choosing a station after importing files plays real audio through the browser. Files stay local. The four demo stations work without files. Start with low volume.
+
+* Use subfolders named Hardstyle, Hardcore, Deutscher Krach and Mix. Unmatched folders feed Mix. Only populated stations appear. Use a pre-sorted library. The browser does no genre detection.
+* Previous and next tune stations, as do the media keys and 600 ms holds on − and +. Short taps change volume. A track ending automatically continues on the same station. **Stations → Music player** restores the separate album cursor.
+* The preview prefers 12 hours between plays of the same file and 60 minutes between artists, relaxing these limits for small libraries. Names follow the `Artist - Title` convention. Switching stations preserves positions until the page closes. There is no live stream, beat matching or crossfade.
+* For the pairing simulation open **ABYSS → Wireless → Devices**. Abyss cans connect, Studio buds demonstrate a failed attempt. Bluetooth DAC has a separate simulated incoming phone request.
+
+Run `python preview/test_preview.py` with Python Playwright and Chromium at `/usr/bin/chromium`. Tests use generated silent WAV files and muted browser output.
 
 ## Ichthys OS startup
 
