@@ -1,5 +1,7 @@
 //! Offline V1 radio engine. Decode to a test sink until the hardware path is verified.
 #[cfg(target_arch = "mips")]
+mod owner;
+#[cfg(target_arch = "mips")]
 mod panel;
 mod ui;
 use std::{

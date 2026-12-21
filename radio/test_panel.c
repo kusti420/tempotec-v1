@@ -1,10 +1,11 @@
+#include <sys/wait.h>
 // Run against simulated framebuffer pages and Linux input records.
 #include <assert.h>
 #include <linux/fb.h>
 #include <sys/ioctl.h>
-static int offset, broken;
+static int offset, broken, reject_pan;
 static int fb_ioctl(int fd, unsigned long op, void *arg) {
-  if (broken)
+  if (broken || (reject_pan && op == FBIOPAN_DISPLAY))
     return -1;
   struct fb_var_screeninfo *v = arg;
   if (op == FBIOGET_VSCREENINFO)
@@ -53,5 +54,28 @@ int main(void) {
   back()[0] = 123;
   assert(panel_draw(rgb) < 0 && back()[0] == 123);
   assert(!panel_close() && offset == 0);
+  inputs[0].fd = inputs[1].fd = -1;
+  for (int changed = 0; changed <= 1; changed++) {
+    showing = 0;
+    offset = mode.yoffset = 320;
+    pages = mmap(NULL, 4 * PIXELS, PROT_READ | PROT_WRITE,
+                 MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    assert(pages != MAP_FAILED);
+    pages[PIXELS] = 456;
+    reject_pan = 0;
+    assert(!panel_draw(rgb));
+    if (changed)
+      back()[0] = 123;
+    reject_pan = 1;
+    // Inspect shared pixels after the child closes its mapping.
+    pid_t pid = fork();
+    assert(pid >= 0);
+    if (!pid)
+      _exit(panel_close() == 0 ? 1 : 0);
+    int status;
+    assert(waitpid(pid, &status, 0) == pid && status == 0);
+    assert(back()[0] == (changed ? 123 : 456));
+    munmap(pages, 4 * PIXELS);
+  }
   puts("panel tests passed");
 }

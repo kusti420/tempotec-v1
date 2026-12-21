@@ -60,6 +60,7 @@ fn interactive(mut view: View) -> Result<()> {
     Ok(())
 }
 pub fn run(radio: Radio) -> Result<()> {
+    crate::owner::check_owner(std::path::Path::new("/proc"))?;
     println!("opening panel");
     let result = if unsafe { panel_open() } == 0 {
         interactive(View::new(radio))

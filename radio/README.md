@@ -69,3 +69,7 @@ clang -Wall -Werror radio/test_panel.c -o "$W/test_panel"
 ```
 
 **Audio incident.** An earlier combined test attempted silent output to the CS43198 PCM before opening the display. USB disconnected before the first result and returned in storage mode, consistent with a reboot. The cause remains unknown. The direct audio test has been removed. Do not assume that a free PCM subdevice means the audio path is safe to open while HiBy runs.
+
+**Interactive test failed.** The 30-second test captured Play, station selection, a slider value of 92 and Next, but USB status repeatedly obscured the UI, the display slept and page restoration failed. Previous and a continuous drag were not verified. HiBy stayed running. The diagnostic now refuses to run when it detects HiBy. This check alone does not provide exclusive ownership. A future launcher must serialize the programs and handle screen power. Do not terminate HiBy to run this test. Its stock wrapper requests a reboot on exit.
+
+The simulated panel test covers rejected page switches and avoids copying over a changed frame. The fallback still reports a failed handoff. Run the separate ownership check with `rustc --edition 2021 --test radio/src/owner.rs -o "$W/test_owner" && "$W/test_owner"`.

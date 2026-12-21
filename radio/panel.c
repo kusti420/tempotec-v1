@@ -84,6 +84,11 @@ int panel_close(void) {
       rc = -1;
     if (!rc && on_page(mode.yoffset) && !memcmp(back(), drawn, sizeof drawn))
       memcpy(back(), original, sizeof original);
+    // If the driver refuses the page switch, remove our own frame only.
+    // Keep reporting failure because the original offset is still inactive.
+    if (rc && on_page(320 - mode.yoffset) &&
+        !memcmp(back(), drawn, sizeof drawn))
+      memcpy(back(), pages + (mode.yoffset ? PIXELS : 0), sizeof drawn);
     munmap(pages, PIXELS * 4);
     pages = NULL;
   }
