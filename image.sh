@@ -3,6 +3,11 @@ set -euo pipefail
 cd "$OUT"
 unsquashfs -processors 1 -no-progress -d root "$W/stock.sq"
 cd root
+boot=usr/resource/litegui/boot_animation/en
+for name in 0.png config.ini; do
+    cat "$SRC/player-fish/$name" > "$boot/$name"
+done
+install -m644 "$SRC"/player-fish/[1-5].png "$boot/"
 install -d -m755 etc/fish
 install -m644 "$SRC"/fish/*.jpeg etc/fish/
 install -m755 "$SRC/splash" etc/init.d/S11jpeg_display_shell

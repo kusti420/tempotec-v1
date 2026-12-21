@@ -15,7 +15,7 @@ A Linux recovery guide and a small firmware project for the **TempoTec Variation
 
 ![Spinning fish on the V1 canvas](preview.gif)
 
-The 29 frames come from the Ichthys OS recovery artwork, shared with the owner's permission. This preview uses the same JPEGs as the update. Actual speed and the number of frames visible depend on boot time. The scripts passed a simulated display test. Playback on the V1 is still unconfirmed.
+The 29 frames come from the Ichthys OS recovery artwork, shared with the owner's permission. This preview uses the same JPEGs as the update. Actual speed and the number of frames visible depend on boot time. On the V1 the first animation played briefly before the player drew its own TempoTec logo. This revision also replaces the player's six startup frames with the fish. The transition still needs hardware confirmation.
 
 ## Controls
 

@@ -35,12 +35,22 @@ gpio = "module_driver/keyboard_gpio_add.sh"
 splash = "etc/init.d/S11jpeg_display_shell"
 assets = {f"etc/fish/{i:02}.jpeg": Path(f"fish/{i:02}.jpeg") for i in range(29)}
 assets["etc/init.d/S90fish"] = Path("handoff")
+boot = "usr/resource/litegui/boot_animation/en"
+frames = [f"{i}.png" for i in range(6)]
+sequence = Path("player-fish/config.ini").read_text().splitlines()
+assert sequence == frames
+assert new[f"{boot}/0.png"][3] != stock[f"{boot}/0.png"][3], "Stock player logo remains"
+for frame in frames[1:]:
+    assets[f"{boot}/{frame}"] = Path("player-fish", frame)
 assert set(new) - set(stock) == {
     "usr/bin/v1-keys",
     "etc/init.d/S91v1keys",
     "etc/fish",
     *assets,
 }
+for name in ["0.png", "config.ini"]:
+    assets[f"{boot}/{name}"] = Path("player-fish", name)
+assert len({new[f"{boot}/{frame}"][3] for frame in frames}) == 6
 assets[splash] = Path("splash")
 for name, src in assets.items():
     assert new[name][3] == hashlib.sha256(src.read_bytes()).digest()
@@ -52,7 +62,7 @@ changed = {k for k in stock if stock[k] != new[k]}
 print(len(stock), "stock entries, changed:", len(changed), sorted(changed)[:10])
 # Reverse both assignments relative to the field-tested build.
 # Physical orientation still requires testing on the player.
-assert changed == {splash}
+assert changed == {splash, f"{boot}/0.png", f"{boot}/config.ini"}
 assert all(stock[k][:3] == new[k][:3] for k in stock)
 for n in [adc, gpio, "usr/bin/v1-keys", "etc/init.d/S91v1keys"]:
     data = sp.check_output(["7z", "x", "-so", out / "controls.sq", n])
