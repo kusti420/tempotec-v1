@@ -47,6 +47,9 @@ assert Path("player-fish/config.ini").read_text().splitlines() == ["0.png"] * 6
 assert new[f"{boot}/config.ini"] == stock[f"{boot}/config.ini"]
 development = os.getenv("V1_DEVELOPMENT") == "1"
 if development:
+    from dev.patch import BACKGROUND, WRAPPER, PLAYER, USB, transform
+    assets[BACKGROUND] = out / "root" / BACKGROUND
+    assert new[BACKGROUND][:3] == new["usr/bin/v1-spin"][:3]
     assets["etc/init.d/S89v1dev"] = Path("dev/S89v1dev")
     assert new["etc/init.d/S89v1dev"][:3] == new["usr/bin/v1-spin"][:3]
 home = os.getenv("V1_ABYSS_HOME") == "1"
@@ -95,14 +98,15 @@ if home:
     assert after == before.replace(b"PL01=/usr/bin/hiby_player.sh",b"PL01=/usr/bin/abyss-start")
     sp.run(["sh","-n"],input=after,check=True)
 if development:
-    from dev.patch import PLAYER, USB, transform
     assert not home
-    for name in (PLAYER, *USB):
+    for name in (PLAYER, WRAPPER, *USB):
         expected.add(name)
         before = sp.check_output(["7z","x","-so",out.parent / "stock.sq",name])
         after = sp.check_output(["7z","x","-so",out / "controls.sq",name])
         assert after == transform(name, before)
-        if name in USB:
+        if name == PLAYER:
+            assert assets[BACKGROUND].read_bytes() == transform(BACKGROUND, before)
+        if name in USB or name == WRAPPER:
             sp.run(["sh","-n"],input=after,check=True)
 assert changed == expected
 assert all(stock[k][:3] == new[k][:3] for k in stock)

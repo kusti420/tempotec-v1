@@ -47,3 +47,23 @@ with tempfile.TemporaryDirectory() as tmp:
         assert run(probe) == ""
         owner.rmdir()
 print("Developer getter, wrong base rejection, USB ownership and opt-out passed")
+
+from patch import BACKGROUND, WRAPPER, SELECT
+background = transform(BACKGROUND, player)
+assert background != result
+expected = bytearray(result)
+for offset in (0x64380, 0x64480):
+    expected[offset:offset+8] = bytes.fromhex("0800e003 25100000")
+assert background == expected
+assert transform(WRAPPER, (base/WRAPPER).read_bytes()).count(SELECT) == 1
+with tempfile.TemporaryDirectory() as tmp:
+    script = SELECT.decode().replace('/sys/kernel/config/usb_gadget', tmp)
+    script = script.replace('/usr/bin/hiby_player','echo normal').replace('/usr/lib/hiby_player','echo background')
+    gadget = Path(tmp)/"adb_demo"
+    for state in ("normal", "background", "normal"):
+        if state == "background":
+            gadget.mkdir()
+        elif gadget.exists():
+            gadget.rmdir()
+        assert sp.check_output(["sh"],input=script,text=True).strip() == state
+print("USB GUI dispatch and boot selection passed")

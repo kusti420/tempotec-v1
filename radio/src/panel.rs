@@ -26,9 +26,18 @@ fn interactive(mut view: Option<View>, mut home: Option<crate::launcher::Launche
     }
     let mut touching = false;
     let mut slide = false;
+    let mut leaving = false;
     while start.elapsed() < Duration::from_secs(30) {
         let (mut x, mut y) = (0, 0);
         let event = unsafe { panel_event(&mut x, &mut y) };
+        // Consume the remainder of the gesture before releasing EVIOCGRAB.
+        if leaving {
+            match event {
+                7 => break,
+                0..=6 => continue,
+                _ => return Err("input lost during handoff".into()),
+            }
+        }
         let cmd = match event {
             0 => continue,
             1 => "next".into(),
@@ -56,6 +65,10 @@ fn interactive(mut view: Option<View>, mut home: Option<crate::launcher::Launche
         };
         if let Some(h) = &mut home {
             if h.input(&cmd)? {
+                if touching {
+                    leaving = true;
+                    continue;
+                }
                 break;
             }
             draw(h.render())?;
