@@ -7,9 +7,10 @@ boot=usr/resource/litegui/boot_animation/en
 for name in 0.png config.ini; do
     cat "$SRC/player-fish/$name" > "$boot/$name"
 done
-install -m644 "$SRC"/player-fish/[1-5].png "$boot/"
 install -d -m755 etc/fish
-install -m644 "$SRC"/fish/*.jpeg etc/fish/
+install -m644 "$SRC/fish/00.jpeg" etc/fish/
+install -m644 "$SRC/fish.rgb" etc/fish/spin.rgb
+install -m755 "$W/spin.mips" usr/bin/v1-spin
 install -m755 "$SRC/splash" etc/init.d/S11jpeg_display_shell
 install -m755 "$SRC/handoff" etc/init.d/S90fish
 install -m755 "$W/keys.mips" usr/bin/v1-keys
