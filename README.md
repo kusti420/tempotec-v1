@@ -11,6 +11,14 @@ A Linux recovery guide and a small firmware project for the **TempoTec Variation
 | Working player and a stock V1.2 update | [Build a custom update](BUILD.md) |
 | Nothing appears in USB logs | [Check the connection first](RECOVERY.md#check-the-connection) |
 
+## Abyss interface preview
+
+![Now playing](preview/player.png) ![Library](preview/library.png)
+
+Open [preview/index.html](preview/index.html) locally in a browser. Playback is simulated. The prototype uses a full-width volume slider with 200 levels plus mute, single-step controls, track navigation, seeking and a library. It is separate from the firmware. The V1 still uses its stock 100-step audio engine.
+
+The V1.2 volume popup has a 183-pixel track. Its drag handler updates the saved volume setting and calls the audio path for each changed value. The native design should draw the newest touch position immediately, keep a single pending audio target and apply the final position on release. Measure both visual lag and audible response on hardware before claiming a speed improvement.
+
 ## Ichthys OS startup
 
 ![Spinning fish on the V1 canvas](preview.gif)

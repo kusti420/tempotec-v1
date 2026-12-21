@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abyss · V1 interaction preview</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#171813;color:#c5c1af;display:grid;place-content:center;font:14px monospace}
+main{width:240px;height:320px;background:black;color:#bdb7a5;--accent:#5db04c;position:relative;font:14px monospace}
+header,.row{display:flex;align-items:center;justify-content:space-between}
+header{height:36px;border-bottom:1px solid #25231c;color:var(--accent);padding:0 12px;font-weight:bold;letter-spacing:1px}
+small,.row{font-size:12px;color:#a8a290;letter-spacing:0;font-weight:normal}
+section{padding:0 12px}
+h1{font:700 19px/24px monospace;margin:12px 0 2px;color:#e3ddca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+p{margin:0 0 8px;line-height:18px}
+button,input{cursor:pointer;touch-action:none}
+button{color:inherit;background:black;border:0;font:inherit;height:46px;min-width:44px}
+button:active{color:black;background:var(--accent)}
+input{appearance:none;display:block;width:100%;margin:0;height:40px;background:transparent;accent-color:var(--accent)}
+input::-webkit-slider-runnable-track{height:6px;background:linear-gradient(to right,var(--accent) var(--pct),#36362b var(--pct))}
+input::-webkit-slider-thumb{appearance:none;background:var(--accent);width:14px;height:20px;margin-top:-7px;border-radius:2px}
+#seek{height:32px}
+#seek::-webkit-slider-thumb{width:4px;height:14px;margin-top:-4px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);margin:7px 0 8px;border-block:1px solid #25231c}
+nav button{font-size:22px}
+#play,output{color:var(--accent);font-weight:bold}
+footer{display:grid;grid-template-columns:44px auto 44px;align-items:center}
+footer button{font-size:22px}#library{font:14px monospace;white-space:nowrap}dialog{margin:0;z-index:5}
+#volume{width:100%;position:absolute;left:0;bottom:1px;height:44px}
+aside{width:240px;text-align:center;margin-top:18px;color:#bdb7a5;font:12px/18px monospace}
+dialog{background:black;color:#bdb7a5;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;--accent:#e8702a}
+dialog button{display:block;width:100%;text-align:left;padding:0 12px;border-bottom:1px solid #25231c}
+dialog button[aria-current=true]{border-left:3px solid var(--accent);color:var(--accent)}
+</style>
+<main>
+<header>ABYSS <small>FLAC · 24/96</small><small>84%</small></header>
+<section>
+<h1 id="title"></h1><p id="artist"></p>
+<div class="row"><span id="elapsed"></span><span id="number"></span><span id="duration"></span></div>
+<input aria-label="Seek" id="seek" type="range" min="0" value="82">
+<nav><button aria-label="Previous" id="prev">|◀</button><button aria-label="Play or pause" id="play">Ⅱ</button><button aria-label="Next" id="next">▶|</button></nav>
+<footer><button id="minus" aria-label="Volume down">−</button><button id="library">≡ Library</button><button id="plus" aria-label="Volume up">+</button></footer>
+<div class="row"><span>VOLUME</span><output id="level"></output></div>
+<input aria-label="Volume" id="volume" type="range" min="0" max="200" value="56">
+</section>
+<dialog id="list"><header>LIBRARY</header><div id="tracks"></div><button id="back">‹ Now playing</button></dialog>
+</main>
+<aside>240 × 320 · interactive preview<br>Simulated playback · no audio</aside>
+<script>
+const $=id=>document.getElementById(id)
+const songs=[['Low Water','Signal Isles',279],['Night Ferry','Harbour Lights',244],['Under the Ice','Signal Isles',203],['Late Return','Northern Lines',314]]
+let index=0,playing=true,seeking=false
+const time=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+function paint(el){
+ const v=+el.value
+ el.style.setProperty('--pct',100*v/el.max+'%')
+ if(el.id==='volume'){
+ $('level').textContent=v+' / 200'
+ $('level').style.color=v>150?'#e89b36':''
+ }else $('elapsed').textContent=time(v)
+}
+function select(i,start=0){
+ index=(i+songs.length)%songs.length
+ const [title,artist,total]=songs[index]
+ $('title').textContent=title
+ $('artist').textContent=artist
+ $('duration').textContent=time(total)
+ $('number').textContent=(index+1)+' / '+songs.length
+ $('seek').max=total
+ $('seek').value=start
+ paint($('seek'))
+ Array.from($('tracks').children).forEach((el,n)=>el.setAttribute('aria-current',n===index))
+}
+songs.forEach(([title],i)=>{
+ const b=document.createElement('button')
+ b.textContent=(i+1)+'  '+title
+ b.onclick=()=>{select(i);$('list').close()}
+ $('tracks').append(b)
+})
+$('library').onclick=()=>$('list').show()
+$('back').onclick=()=>$('list').close()
+$('next').onclick=()=>select(index+1)
+$('prev').onclick=()=>select(index-1)
+$('play').onclick=()=>{$('play').textContent=(playing=!playing)?'Ⅱ':'▶'}
+for(const id of ['seek','volume'])$(id).oninput=()=>paint($(id))
+$('seek').onpointerdown=()=>seeking=true
+for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>seeking=false)
+function step(d){$('volume').value=+$('volume').value+d;paint($('volume'))}
+$('minus').onclick=()=>step(-1)
+$('plus').onclick=()=>step(1)
+select(0,82);paint($('volume'))
+setInterval(()=>{
+ if(!playing||seeking)return
+ if(+$('seek').value>=+$('seek').max)select(index+1)
+ else{$('seek').stepUp();paint($('seek'))}
+},1000)
+</script>
+</html>
