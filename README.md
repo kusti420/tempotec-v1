@@ -15,7 +15,11 @@ A Linux recovery guide and a small firmware project for the **TempoTec Variation
 
 ![Spinning fish on the V1 canvas](preview.gif)
 
-The 29 frames come from the Ichthys OS recovery artwork, shared with the owner's permission. The GIF loops for preview. The current build targets one turn at 24 fps and holds the last pose as the player opens. The previous two-stage animation changed speed on hardware. The new timing has been tested in MIPS emulation only.
+The 29 frames come from the Ichthys OS recovery artwork, shared with the owner's permission. The GIF loops for preview. The current build targets one turn at 24 fps and holds the last pose as the player opens. The previous two-stage animation changed speed on hardware. The owner reported a much smoother animation on the V1. MIPS emulation measured 29 simulated flips in 1.208 seconds. Actual screen timing was not measured.
+
+## USB test mode
+
+V1.2 includes a [test mode switch on the About screen](BUILD.md#usb-and-bluetooth-investigation). It can start ADB and may copy the media database to the card. Use only a trusted computer.
 
 ## Controls
 

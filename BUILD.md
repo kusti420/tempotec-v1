@@ -50,7 +50,15 @@ The [splash script](splash) uses the stock utility once to initialize the displa
 
 ## USB and Bluetooth investigation
 
-The English V1.2 resources label the `adb` entry as **Dock**. The stock `adbon` script stops mass storage before starting ADB. The startup script can decline to start, including when `/usr/data/disableadb` exists. Menu visibility, authorization and playback while connected are unverified. These builds leave USB mode selection unchanged. Never give the PC and the player simultaneous write access to the same filesystem.
+V1.2 includes an ADB switch outside the USB mode list. The English resources contain a Dock label, but the test unit did not offer Dock in the menu.
+
+**Privacy and storage.** The enable path can copy the internal media database to the card root as `usrlocal_media.db`, potentially overwriting an existing copy. Keep that file private. Use only a trusted PC. Host authorization and playback during ADB have not been verified. Eject storage before changing mode. Never mount the same card for writing on both sides.
+
+1. With USB disconnected, open Settings → About. Tap the **About** title at the top ten times.
+2. Look for `Test mode turn on`. Connect the cable and check for USB ID `18d1:d002`. The message alone does not confirm ADB started.
+3. Repeat the gesture to request `Test mode turn off` and return to storage. Verify the USB device on reconnect.
+
+The V1.2 player binds `about_dev_tv_title` to the handler at 0x52d5c0. After ten taps it calls the switch at 0x481620. The stock `adbon` script stops storage and invokes `S440adb`. That script can decline to start if `/usr/data/disableadb` exists or configfs is still mounted. The stock `adboff` requests storage again. These builds leave those scripts unchanged.
 
 Bluetooth resources distinguish volume adjustment, absolute volume and volume sync. These strings alone do not identify which behavior fails in receiver mode. This build leaves Bluetooth volume handling unchanged.
 
