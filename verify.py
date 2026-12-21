@@ -32,13 +32,27 @@ stock = contents(out.parent / "stock.sq")
 new = contents(out / "controls.sq")
 adc = "module_driver/keyboard_adc.sh"
 gpio = "module_driver/keyboard_gpio_add.sh"
-assert set(new) - set(stock) == {"usr/bin/v1-keys", "etc/init.d/S91v1keys"}
+splash = "etc/init.d/S11jpeg_display_shell"
+assets = {f"etc/fish/{i:02}.jpeg": Path(f"fish/{i:02}.jpeg") for i in range(29)}
+assets["etc/init.d/S90fish"] = Path("handoff")
+assert set(new) - set(stock) == {
+    "usr/bin/v1-keys",
+    "etc/init.d/S91v1keys",
+    "etc/fish",
+    *assets,
+}
+assets[splash] = Path("splash")
+for name, src in assets.items():
+    assert new[name][3] == hashlib.sha256(src.read_bytes()).digest()
+    if name.startswith("etc/init.d/"):
+        sp.run(["sh", "-n", src], check=True)
+
 assert not set(stock) - set(new)
 changed = {k for k in stock if stock[k] != new[k]}
 print(len(stock), "stock entries, changed:", len(changed), sorted(changed)[:10])
 # Reverse both assignments relative to the field-tested build.
 # Physical orientation still requires testing on the player.
-assert not changed, "All original files including both key maps must match V1.2"
+assert changed == {splash}
 assert all(stock[k][:3] == new[k][:3] for k in stock)
 for n in [adc, gpio, "usr/bin/v1-keys", "etc/init.d/S91v1keys"]:
     data = sp.check_output(["7z", "x", "-so", out / "controls.sq", n])

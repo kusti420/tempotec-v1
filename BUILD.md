@@ -37,10 +37,22 @@ clang -Wall -Werror -DTEST keys.c -o work/test-keys
 - [keys.c](keys.c) owns each volume button's pending and fired states. A release before 600 ms produces one volume click. Crossing the threshold sends Next for Volume Up or Previous for Volume Down. Release after a skip does nothing. Repeats do not produce extra skips. To change the threshold, change `HOLD` and the independent expected boundary in the tests.
 - The ADC keyboard supplies play/pause, volume and one track button. The other track button is on GPIO PC28 alongside the power key on PC31. The handler looks for the ADC capabilities, creates a virtual input device, then takes exclusive access to that ADC keyboard. It leaves the power-key device alone. If setup fails before the grab, direct input remains available.
 - [image.sh](image.sh) installs the handler and the S91 startup script before the S92 music player. The existing driver scripts remain byte-identical to V1.2. If you change a physical key code, check both the driver and the capability matcher. A mismatch can leave the volume handler inactive.
-- [verify.py](verify.py) compares paths, hashes, modes and ownership in both SquashFS images. Only the two additions are expected. For a different mod, specify its exact expected changes and test the modified assets. Preserve unrelated files, symlinks, permissions and ownership.
+- [verify.py](verify.py) compares paths, hashes, modes and ownership in both SquashFS images. The only permitted change to an existing file is the S11 display script. The additions are the key handler, S91 startup script, S90 handoff and 29 frames in a new directory. For a different mod, specify its exact expected changes and test the modified assets. Preserve unrelated files, symlinks, permissions and ownership.
 - [package.py](package.py) rebuilds the ISO update. Each image is split into 512 KiB chunks. The first filename uses the whole image's MD5. Each later filename uses the previous chunk's MD5. The manifest contains each chunk's own MD5. The script preserves the stock kernel and OTA version, then reads the finished ISO back and checks the contents.
 
 The test harness exercises 5,998 hold durations plus overlaps and key forwarding, both natively and under MIPS emulation. This checks event logic. Hardware scanning, wake behavior, audio and actual USB operation still require a physical player.
+
+## Startup display
+
+The [splash script](splash) starts in the background at S11. It waits for the framebuffer and displays [240 × 320 JPEGs](fish/) in filename order using the stock JPEG utility. The first frame keeps the original 100 ms backlight delay. Each subsequent frame takes 40 ms plus decoding and display time. If the first display command fails, it tries the stock logo. The three original logos stay intact.
+
+The [S90 script](handoff) marks the screen as claimed in volatile storage before the S92 player launches. It waits up to 30 short polls for an active draw. A stuck display command could outlast that wait. Run `bash test-splash.sh` to check the sequence, fallback, missing framebuffer and stop behavior with a mock display. Check on hardware for flicker, timing and a clean transition to the player.
+
+## USB and Bluetooth investigation
+
+The English V1.2 resources label the `adb` entry as **Dock**. The stock `adbon` script stops mass storage before starting ADB. The startup script can decline to start, including when `/usr/data/disableadb` exists. Menu visibility, authorization and playback while connected are unverified. These builds leave USB mode selection unchanged. Never give the PC and the player simultaneous write access to the same filesystem.
+
+Bluetooth resources distinguish volume adjustment, absolute volume and volume sync. These strings alone do not identify which behavior fails in receiver mode. This build leaves Bluetooth volume handling unchanged.
 
 ## Install and test
 

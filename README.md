@@ -1,6 +1,6 @@
 # TempoTec Variations V1 recovery and firmware mods
 
-A Linux recovery guide and a small firmware project for the **TempoTec Variations V1 with Ingenic X1600**. The recovery procedure brought one black-screen player back to the standalone player interface. The build scripts add long-press track skipping to stock V1.2.
+A Linux recovery guide and a small firmware project for the **TempoTec Variations V1 with Ingenic X1600**. The recovery procedure brought one black-screen player back to the standalone player interface. The build scripts add long-press track skipping and the Ichthys OS spinning fish to stock V1.2.
 
 **Check the model first.** These files target the newer Variations V1. Do not use them on the V1-A, the earlier V1 transport, or a HiBy player. A matching processor alone does not establish board compatibility.
 
@@ -10,6 +10,12 @@ A Linux recovery guide and a small firmware project for the **TempoTec Variation
 | Black screen and Ingenic USB BOOT DEVICE, USB ID `a108:eaef` | [Recover over USB](RECOVERY.md#usb-recovery) |
 | Working player and a stock V1.2 update | [Build a custom update](BUILD.md) |
 | Nothing appears in USB logs | [Check the connection first](RECOVERY.md#check-the-connection) |
+
+## Ichthys OS startup
+
+![Spinning fish on the V1 canvas](preview.gif)
+
+The 29 frames come from the Ichthys OS recovery artwork, shared with the owner's permission. This preview uses the same JPEGs as the update. Actual speed and the number of frames visible depend on boot time. The scripts passed a simulated display test. Playback on the V1 is still unconfirmed.
 
 ## Controls
 

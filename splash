@@ -1,0 +1,35 @@
+#!/bin/sh
+# S11 runs before the LCD driver. S90 ends display ownership.
+[ "$1" = start ] || exit 0
+show_fish() {
+    while [ ! -e /dev/fb0 ]; do
+        [ ! -e /run/v1-stop ] || return
+        sleep 0.02
+    done
+    first=1
+    while true; do
+        for frame in /etc/fish/*.jpeg; do
+            mkdir /run/v1-drawing || return
+            if [ -e /run/v1-stop ]; then
+                rmdir /run/v1-drawing
+                return
+            fi
+            failed=0
+            cmd_jpeg_display "$frame" || failed=1
+            if [ "$first" = 1 ]; then
+                if [ "$failed" = 1 ]; then
+                    cmd_jpeg_display /etc/logo.jpeg
+                fi
+                # Preserve the stock panel warmup and brightness.
+                sleep 0.1
+                echo 60 > /sys/class/backlight/backlight_pwm0/brightness
+                first=0
+            fi
+            rmdir /run/v1-drawing
+            [ "$failed" = 0 ] || return
+            sleep 0.04
+        done
+    done
+}
+show_fish &
+exit 0

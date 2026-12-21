@@ -1,0 +1,10 @@
+#!/bin/sh
+[ "$1" = start ] || exit 0
+: > /run/v1-stop
+# Allow an in-flight JPEG to finish without blocking boot on a stuck driver.
+n=0
+while [ -d /run/v1-drawing ] && [ "$n" -lt 30 ]; do
+    sleep 0.01
+    n=$((n+1))
+done
+exit 0
