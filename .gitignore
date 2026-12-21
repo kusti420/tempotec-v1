@@ -1,0 +1,9 @@
+/work/
+*.upt
+*.sq
+*.deb
+*.zip
+*.log
+*.o
+*.mips
+__pycache__/
